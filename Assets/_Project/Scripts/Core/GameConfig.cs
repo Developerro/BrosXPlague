@@ -14,6 +14,10 @@ namespace Plague.Core
 
         [Header("Patient Queue")]
         public int queueMaxCapacity = 6;
+        public float firstSpawnDelay = 3f;
+        public float patientSpawnInterval = 6f;
+        public float patientMoveSpeed = 1.5f;
+        [Range(0f, 1f)] public float infectionChance = 0.5f;
 
         [Header("Examination - duration in seconds")]
         public float lanternDuration = 1f;
