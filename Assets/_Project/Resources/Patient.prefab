@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7495240147056229583}
   - component: {fileID: 8263745554277102145}
   - component: {fileID: 5065161083885593157}
+  - component: {fileID: 4266020903692189264}
   m_Layer: 6
   m_Name: Patient
   m_TagString: Untagged
@@ -193,12 +194,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Plague.Patients.Patient
   spriteRenderer: {fileID: 8713444757184830431}
-  archetypeSprites:
-  - {fileID: 21300000, guid: dbb024ffdd0ca564da42dc67f828cfd4, type: 3}
-  - {fileID: 21300000, guid: 1403c148bc7976745b205a0f13eb0dc4, type: 3}
-  - {fileID: -1740245271852647637, guid: 3601e90d731a93d4aabe4019b4f5b67b, type: 3}
-  - {fileID: 21300000, guid: 05a4a91090d1b6d4394ec1d2d593f875, type: 3}
-  - {fileID: 21300000, guid: d15bd721637d3eb408a75c61ad411f87, type: 3}
-  - {fileID: 21300000, guid: d1cd112351c89a0488a33a52f8ac2b75, type: 3}
-  - {fileID: 21300000, guid: 38c1864418e7c994c9c7f1b82779b21b, type: 3}
-  - {fileID: 21300000, guid: 89bd32d1809d0ed4187128acccd3a8d2, type: 3}
+  animator: {fileID: 4266020903692189264}
+  archetypeControllers:
+  - {fileID: 22100000, guid: a75081190cd27f94985e34636af51f39, type: 2}
+  - {fileID: 22100000, guid: 03e3396725f10844f92cf14fc80aa18e, type: 2}
+  - {fileID: 22100000, guid: 3a8098cbd41cf8c49ba0c347ef9a6c7a, type: 2}
+  - {fileID: 22100000, guid: 36c9568f970fdc645a094182af2f0ceb, type: 2}
+  - {fileID: 22100000, guid: 8eeade77514fd7643b900a749ee41c79, type: 2}
+  - {fileID: 22100000, guid: 6cfd3537056932f44ae2af651e42af3c, type: 2}
+  - {fileID: 22100000, guid: 6ccca90fb8e13a94ba1f4890d933a669, type: 2}
+  - {fileID: 22100000, guid: 7fbb7a3ee2ecd7c44bacb193a5369e4c, type: 2}
+--- !u!95 &4266020903692189264
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6983702205395440566}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 00c4d79a33cd09545ba02e991e1e9ea9, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

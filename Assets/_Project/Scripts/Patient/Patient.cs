@@ -7,10 +7,13 @@ namespace Plague.Patients
     [RequireComponent(typeof(PhotonView))]
     public class Patient : MonoBehaviourPun, IPunInstantiateMagicCallback
     {
-        [SerializeField] private SpriteRenderer spriteRenderer;
-        [SerializeField] private Sprite[] archetypeSprites;
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
 
-        public int ArchetypeCount => archetypeSprites.Length;
+        [SerializeField] private SpriteRenderer spriteRenderer;
+        [SerializeField] private Animator animator;
+        [SerializeField] private RuntimeAnimatorController[] archetypeControllers;
+
+        public int ArchetypeCount => archetypeControllers.Length;
         public int ArchetypeIndex { get; private set; }
         public bool IsInfected { get; private set; }
 
@@ -27,8 +30,8 @@ namespace Plague.Patients
 
             gameObject.name = $"Patient_{ArchetypeIndex + 1}_{photonView.ViewID}";
 
-            if (ArchetypeIndex >= 0 && ArchetypeIndex < archetypeSprites.Length)
-                spriteRenderer.sprite = archetypeSprites[ArchetypeIndex];
+            if (ArchetypeIndex >= 0 && ArchetypeIndex < archetypeControllers.Length)
+                animator.runtimeAnimatorController = archetypeControllers[ArchetypeIndex];
         }
 
         private void Start()
@@ -55,16 +58,21 @@ namespace Plague.Patients
                 );
             }
 
-            UpdateFacing();
+            UpdateAnimation();
         }
 
-        private void UpdateFacing()
+        private void UpdateAnimation()
         {
-            float deltaX = transform.position.x - lastPosition.x;
+            Vector3 delta = transform.position - lastPosition;
             lastPosition = transform.position;
 
-            if (Mathf.Abs(deltaX) > 0.001f)
-                spriteRenderer.flipX = deltaX < 0f;
+            if (Mathf.Abs(delta.x) > 0.001f)
+                spriteRenderer.flipX = delta.x < 0f;
+
+            if (animator.runtimeAnimatorController == null) return;
+
+            float speed = delta.magnitude / Mathf.Max(Time.deltaTime, 0.0001f);
+            animator.SetFloat(SpeedHash, speed);
         }
     }
 }
