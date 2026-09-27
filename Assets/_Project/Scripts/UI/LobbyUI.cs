@@ -1,24 +1,44 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Photon.Pun;
+using Plague.Core;
 using Plague.Networking;
 
 namespace Plague.UI
 {
     public class LobbyUI : MonoBehaviour
     {
+        [Header("Connect")]
+        [SerializeField] private GameObject connectPanel;
         [SerializeField] private TMP_InputField roomCodeInput;
         [SerializeField] private Button hostButton;
         [SerializeField] private Button joinButton;
+
+        [Header("Roles")]
+        [SerializeField] private GameObject rolePanel;
+        [SerializeField] private Button examinerButton;
+        [SerializeField] private TMP_Text examinerLabel;
+        [SerializeField] private Button carrierButton;
+        [SerializeField] private TMP_Text carrierLabel;
+        [SerializeField] private Button startButton;
+
+        [Header("Status")]
         [SerializeField] private TMP_Text statusText;
 
         private void Start()
         {
             hostButton.onClick.AddListener(OnHostClicked);
             joinButton.onClick.AddListener(OnJoinClicked);
+            examinerButton.onClick.AddListener(OnExaminerClicked);
+            carrierButton.onClick.AddListener(OnCarrierClicked);
+            startButton.onClick.AddListener(OnStartClicked);
 
             ConnectionManager.Instance.OnStatusChanged += HandleStatus;
             ConnectionManager.Instance.OnConnectionFailed += HandleFailure;
+            ConnectionManager.Instance.OnRoomUpdated += RefreshRoles;
+
+            RefreshRoles();
         }
 
         private void OnDestroy()
@@ -26,19 +46,76 @@ namespace Plague.UI
             if (ConnectionManager.Instance == null) return;
             ConnectionManager.Instance.OnStatusChanged -= HandleStatus;
             ConnectionManager.Instance.OnConnectionFailed -= HandleFailure;
+            ConnectionManager.Instance.OnRoomUpdated -= RefreshRoles;
         }
+
+        // ---------- Tela de codigo ----------
 
         private void OnHostClicked()
         {
-            SetButtonsEnabled(false);
+            SetConnectButtonsEnabled(false);
             ConnectionManager.Instance.HostRoom(roomCodeInput.text);
         }
 
         private void OnJoinClicked()
         {
-            SetButtonsEnabled(false);
+            SetConnectButtonsEnabled(false);
             ConnectionManager.Instance.JoinRoom(roomCodeInput.text);
         }
+
+        private void SetConnectButtonsEnabled(bool value)
+        {
+            hostButton.interactable = value;
+            joinButton.interactable = value;
+        }
+
+        // ---------- Tela de papeis ----------
+
+        private void OnExaminerClicked() => PlayerRoleProperty.SetLocal(PlayerRole.Examiner);
+        private void OnCarrierClicked() => PlayerRoleProperty.SetLocal(PlayerRole.Carrier);
+        private void OnStartClicked() => ConnectionManager.Instance.StartGame();
+
+        // Redesenha tudo com o estado atual da sala
+        private void RefreshRoles()
+        {
+            bool inRoom = PhotonNetwork.InRoom;
+            connectPanel.SetActive(!inRoom);
+            rolePanel.SetActive(inRoom);
+            if (!inRoom) return;
+
+            UpdateRoleButton(examinerButton, examinerLabel, "Examinador", FindPlayerWithRole(PlayerRole.Examiner));
+            UpdateRoleButton(carrierButton, carrierLabel, "Carregador", FindPlayerWithRole(PlayerRole.Carrier));
+
+            startButton.gameObject.SetActive(PhotonNetwork.IsMasterClient);
+            startButton.interactable = ConnectionManager.Instance.CanStartGame();
+        }
+
+        // Papel livre fica clicavel; papel ocupado mostra de quem e
+        private void UpdateRoleButton(Button button, TMP_Text label, string roleName, Photon.Realtime.Player owner)
+        {
+            if (owner == null)
+            {
+                label.text = roleName;
+                button.interactable = true;
+            }
+            else
+            {
+                label.text = owner.IsLocal ? $"{roleName} (você)" : $"{roleName} (parceiro)";
+                button.interactable = false;
+            }
+        }
+
+        private static Photon.Realtime.Player FindPlayerWithRole(PlayerRole role)
+        {
+            foreach (Photon.Realtime.Player player in PhotonNetwork.PlayerList)
+            {
+                if (PlayerRoleProperty.TryGet(player, out PlayerRole playerRole) && playerRole == role)
+                    return player;
+            }
+            return null;
+        }
+
+        // ---------- Status ----------
 
         private void HandleStatus(string message)
         {
@@ -48,13 +125,8 @@ namespace Plague.UI
         private void HandleFailure(string message)
         {
             statusText.text = message;
-            SetButtonsEnabled(true);
-        }
-
-        private void SetButtonsEnabled(bool value)
-        {
-            hostButton.interactable = value;
-            joinButton.interactable = value;
+            SetConnectButtonsEnabled(true);
+            RefreshRoles();
         }
     }
 }

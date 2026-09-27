@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Plague.Core
 {
+    // Numeros do jogo, ajustaveis pelo Inspector
     [CreateAssetMenu(fileName = "GameConfig", menuName = "Plague/Game Config")]
     public class GameConfig : ScriptableObject
     {
@@ -17,12 +18,11 @@ namespace Plague.Core
         public float firstSpawnDelay = 3f;
         public float patientSpawnInterval = 6f;
         public float patientMoveSpeed = 1.5f;
-        [Range(0f, 1f)] public float infectionChance = 0.5f;
+        [Range(0f, 1f)] public float infectionChance = 0.5f; // 0.5 = 50%
 
-        [Header("Examination - duration in seconds")]
-        public float lanternDuration = 1f;
-        public float thermometerDuration = 2f;
-        public float bloodlettingDuration = 3f;
+        [Header("Examination QTE")]
+        public float needleSpeed = 220f; // graus/s
+        public float targetArcSize = 45f; // graus
 
         [Header("Contamination")]
         public float maxContamination = 100f;

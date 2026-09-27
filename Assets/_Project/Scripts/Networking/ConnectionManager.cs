@@ -1,7 +1,9 @@
 using System;
+using ExitGames.Client.Photon;
 using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
+using Plague.Core;
 
 namespace Plague.Networking
 {
@@ -15,9 +17,9 @@ namespace Plague.Networking
         private string pendingRoomCode;
         private bool isCreatingRoom;
 
-        /// Eventos que a UI escuta para atualizar textos e botoes
         public event Action<string> OnStatusChanged;
         public event Action<string> OnConnectionFailed;
+        public event Action OnRoomUpdated; // entrou, saiu ou trocou de papel
 
         private void Awake()
         {
@@ -29,7 +31,7 @@ namespace Plague.Networking
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
-            // O host manda todos os clientes carregarem a mesma cena.
+            // O host manda todos os clientes carregarem a mesma cena
             PhotonNetwork.AutomaticallySyncScene = true;
         }
 
@@ -47,6 +49,34 @@ namespace Plague.Networking
             pendingRoomCode = roomCode.ToUpperInvariant().Trim();
             isCreatingRoom = false;
             Connect();
+        }
+
+        // Host so inicia com a sala cheia e um jogador em cada papel
+        public bool CanStartGame()
+        {
+            if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient) return false;
+            if (PhotonNetwork.CurrentRoom.PlayerCount < maxPlayersPerRoom) return false;
+
+            bool hasExaminer = false;
+            bool hasCarrier = false;
+
+            foreach (Photon.Realtime.Player player in PhotonNetwork.PlayerList)
+            {
+                if (!PlayerRoleProperty.TryGet(player, out PlayerRole role)) return false;
+                if (role == PlayerRole.Examiner) hasExaminer = true;
+                if (role == PlayerRole.Carrier) hasCarrier = true;
+            }
+
+            return hasExaminer && hasCarrier;
+        }
+
+        public void StartGame()
+        {
+            if (!CanStartGame()) return;
+
+            SetStatus("Iniciando partida...");
+            PhotonNetwork.CurrentRoom.IsOpen = false;
+            PhotonNetwork.LoadLevel(gameSceneName);
         }
 
         private void Connect()
@@ -77,7 +107,7 @@ namespace Plague.Networking
                 RoomOptions options = new RoomOptions
                 {
                     MaxPlayers = maxPlayersPerRoom,
-                    IsVisible = false,   // sala privada, so entra quem sabe o codigo
+                    IsVisible = false,
                     IsOpen = true
                 };
 
@@ -111,28 +141,28 @@ namespace Plague.Networking
 
         public override void OnJoinedRoom()
         {
-            int playerCount = PhotonNetwork.CurrentRoom.PlayerCount;
-            SetStatus($"Na sala ({playerCount}/{maxPlayersPerRoom}).");
+            // Nao carrega papel de uma partida anterior
+            PlayerRoleProperty.ClearLocal();
 
-            TryStartGame();
+            SetStatus($"Na sala {PhotonNetwork.CurrentRoom.Name} ({PhotonNetwork.CurrentRoom.PlayerCount}/{maxPlayersPerRoom}). Escolham os papeis.");
+            OnRoomUpdated?.Invoke();
         }
 
         public override void OnPlayerEnteredRoom(Photon.Realtime.Player newPlayer)
         {
-            SetStatus($"Jogador entrou ({PhotonNetwork.CurrentRoom.PlayerCount}/{maxPlayersPerRoom}).");
-            TryStartGame();
+            SetStatus($"Jogador entrou ({PhotonNetwork.CurrentRoom.PlayerCount}/{maxPlayersPerRoom}). Escolham os papeis.");
+            OnRoomUpdated?.Invoke();
         }
 
-        private void TryStartGame()
+        public override void OnPlayerLeftRoom(Photon.Realtime.Player otherPlayer)
         {
-            // So o host carrega a cena. Com AutomaticallySyncScene = true,
-            // o outro cliente e arrastado junto automaticamente.
-            if (!PhotonNetwork.IsMasterClient) return;
-            if (PhotonNetwork.CurrentRoom.PlayerCount < maxPlayersPerRoom) return;
+            SetStatus("O outro jogador saiu.");
+            OnRoomUpdated?.Invoke();
+        }
 
-            SetStatus("Iniciando partida...");
-            PhotonNetwork.CurrentRoom.IsOpen = false;
-            PhotonNetwork.LoadLevel(gameSceneName);
+        public override void OnPlayerPropertiesUpdate(Photon.Realtime.Player targetPlayer, Hashtable changedProps)
+        {
+            OnRoomUpdated?.Invoke();
         }
 
         public override void OnCreateRoomFailed(short returnCode, string message)
