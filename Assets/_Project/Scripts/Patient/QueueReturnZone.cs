@@ -1,0 +1,31 @@
+using UnityEngine;
+using Plague.Core;
+using Plague.Interaction;
+using Plague.Player;
+
+namespace Plague.Patients
+{
+    // Area da fila: o Carregador aperta E aqui pra devolver quem esta na carroca
+    [RequireComponent(typeof(Collider2D))]
+    public class QueueReturnZone : MonoBehaviour, IInteractable
+    {
+        public Transform Transform => transform;
+        public string PromptText => "Devolver";
+
+        // So quem nao foi examinado, e com espaco na fila
+        public bool CanInteract(PlayerRole role)
+        {
+            if (role != PlayerRole.Carrier) return false;
+            if (CartCargo.Local == null || !CartCargo.Local.HasPatient) return false;
+            if (CartCargo.Local.CurrentPatient.Diagnosis != TagState.Unassessed) return false;
+
+            return Patient.CountInState(PatientState.Queued) < PatientQueue.Instance.Capacity;
+        }
+
+        public void Interact(GameObject interactor)
+        {
+            if (CartCargo.Local == null || !CartCargo.Local.HasPatient) return;
+            CartCargo.Local.CurrentPatient.RequestReturnToQueue();
+        }
+    }
+}

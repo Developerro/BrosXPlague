@@ -21,6 +21,11 @@ namespace Plague.Player
             CurrentPatient = patient;
         }
 
+        public void ClearPatient()
+        {
+            CurrentPatient = null;
+        }
+
         // Roda depois da CartVisual, com a carroca ja no lugar
         private void LateUpdate()
         {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Photon.Pun;
 using UnityEngine;
 using Plague.Core;
@@ -13,6 +14,10 @@ namespace Plague.Patients
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private const int CarriedSortingOrder = -1; // atras da carroca
 
+        // Todos os pacientes existentes nesta maquina
+        private static readonly List<Patient> all = new List<Patient>();
+        public static IReadOnlyList<Patient> All => all;
+
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private Animator animator;
         [SerializeField] private RuntimeAnimatorController[] archetypeControllers;
@@ -25,10 +30,11 @@ namespace Plague.Patients
         public int ArchetypeCount => archetypeControllers.Length;
         public int ArchetypeIndex { get; private set; }
         public bool IsInfected { get; private set; }
-        public int QueueIndex { get; private set; } = -1;
+        public PatientState State { get; private set; } = PatientState.Queued;
+        public int SlotIndex { get; private set; } = -1;
         public TagState Diagnosis { get; private set; } = TagState.Unassessed;
         public bool IsBeingExamined { get; private set; }
-        public bool IsCarried => carrierCargo != null;
+        public bool IsCarried => State == PatientState.Carried;
 
         public Transform Transform => transform;
         public string PromptText => "Examinar";
@@ -38,13 +44,37 @@ namespace Plague.Patients
         private bool hasTarget;
         private Vector3 lastPosition;
         private CartCargo carrierCargo;
+        private int defaultSortingOrder;
 
         private bool HasArrived => hasTarget && (transform.position - targetPosition).sqrMagnitude < 0.0025f;
-        private bool IsAtFront => QueueIndex == 0 && HasArrived && !IsCarried;
+        private bool IsAtFront => State == PatientState.Queued && SlotIndex == 0 && HasArrived;
 
         private void Awake()
         {
             statusIcon.enabled = false;
+            defaultSortingOrder = spriteRenderer.sortingOrder;
+        }
+
+        private void OnEnable()
+        {
+            all.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            all.Remove(this);
+        }
+
+        // Quantos pacientes estao num estado (vale nas duas maquinas)
+        public static int CountInState(PatientState state)
+        {
+            int count = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i].State == state)
+                    count++;
+            }
+            return count;
         }
 
         // Recebe do host qual paciente e se esta doente
@@ -66,18 +96,19 @@ namespace Plague.Patients
             lastPosition = transform.position;
         }
 
-        // ---------- Fila ----------
+        // ---------- Posicao (fila ou espera) ----------
 
-        // So o host chama; avisa os dois jogadores da posicao na fila
-        public void SetQueueSlot(int index, Vector3 position)
+        // So o host chama; avisa os dois onde o paciente deve ficar
+        public void SetSlot(PatientState state, int index, Vector3 position)
         {
-            photonView.RPC(nameof(RpcSetQueueSlot), RpcTarget.All, index, position);
+            photonView.RPC(nameof(RpcSetSlot), RpcTarget.All, (int)state, index, position);
         }
 
         [PunRPC]
-        private void RpcSetQueueSlot(int index, Vector3 position)
+        private void RpcSetSlot(int state, int index, Vector3 position)
         {
-            QueueIndex = index;
+            State = (PatientState)state;
+            SlotIndex = index;
             targetPosition = position;
             hasTarget = true;
         }
@@ -86,13 +117,19 @@ namespace Plague.Patients
 
         public bool CanInteract(PlayerRole role)
         {
-            if (!IsAtFront) return false;
-
+            // Examinador: o primeiro da fila, e so se tiver lugar na espera
             if (role == PlayerRole.Examiner)
-                return Diagnosis == TagState.Unassessed;
+            {
+                return IsAtFront
+                    && Diagnosis == TagState.Unassessed
+                    && WaitingArea.Instance != null
+                    && WaitingArea.Instance.HasRoom;
+            }
 
-            // Carregador: carroca vazia e ninguem examinando esse paciente
-            return !IsBeingExamined && CartCargo.Local != null && !CartCargo.Local.HasPatient;
+            // Carregador com a carroca vazia: quem espera, ou o primeiro da fila sem exame
+            if (CartCargo.Local == null || CartCargo.Local.HasPatient) return false;
+
+            return State == PatientState.Waiting || (IsAtFront && !IsBeingExamined);
         }
 
         public void Interact(GameObject interactor)
@@ -135,7 +172,7 @@ namespace Plague.Patients
             IsBeingExamined = value;
         }
 
-        // Acertou: pede pro host registrar. Errou: pode tentar de novo
+        // Acertou: pede pro host registrar. Errou: por enquanto tenta de novo (depois vira fuga)
         private void OnExamFinished(bool success)
         {
             if (!success)
@@ -147,16 +184,20 @@ namespace Plague.Patients
             photonView.RPC(nameof(RpcRequestDiagnosis), RpcTarget.MasterClient);
         }
 
-        // Roda so no host: confere e avisa os dois
+        // Roda so no host: registra, avisa os dois e manda pra area de espera
         [PunRPC]
         private void RpcRequestDiagnosis()
         {
             if (!PhotonNetwork.IsMasterClient) return;
-            if (Diagnosis != TagState.Unassessed) return;
+            if (Diagnosis != TagState.Unassessed || State != PatientState.Queued) return;
+            if (!WaitingArea.Instance.HasRoom) return;
 
             // Cleared = saudavel, Quarantined = doente
             TagState result = IsInfected ? TagState.Quarantined : TagState.Cleared;
             photonView.RPC(nameof(RpcSetDiagnosis), RpcTarget.All, (int)result);
+
+            PatientQueue.Instance.RemovePatient(this);
+            WaitingArea.Instance.Add(this);
         }
 
         [PunRPC]
@@ -168,7 +209,7 @@ namespace Plague.Patients
             statusIcon.enabled = true;
         }
 
-        // ---------- Carroca ----------
+        // ---------- Carroca: pegar ----------
 
         private void RequestPickup(GameObject carrier)
         {
@@ -178,24 +219,32 @@ namespace Plague.Patients
             photonView.RPC(nameof(RpcRequestPickup), RpcTarget.MasterClient, carrierView.ViewID);
         }
 
-        // Roda so no host: confere, tira da fila e avisa os dois
+        // Roda so no host: confere de onde ele sai e avisa os dois
         [PunRPC]
         private void RpcRequestPickup(int carrierViewId)
         {
             if (!PhotonNetwork.IsMasterClient) return;
-            if (!IsAtFront || IsBeingExamined) return;
+
+            bool fromQueue = IsAtFront && !IsBeingExamined;
+            bool fromWaiting = State == PatientState.Waiting;
+            if (!fromQueue && !fromWaiting) return;
 
             CartCargo cargo = FindCargo(carrierViewId);
             if (cargo == null || cargo.HasPatient) return;
 
-            PatientQueue.Instance.RemovePatient(this);
+            if (fromQueue)
+                PatientQueue.Instance.RemovePatient(this);
+            else
+                WaitingArea.Instance.Remove(this);
+
             photonView.RPC(nameof(RpcSetCarrier), RpcTarget.All, carrierViewId);
         }
 
         [PunRPC]
         private void RpcSetCarrier(int carrierViewId)
         {
-            QueueIndex = -1;
+            State = PatientState.Carried;
+            SlotIndex = -1;
             hasTarget = false;
 
             carrierCargo = FindCargo(carrierViewId);
@@ -218,11 +267,41 @@ namespace Plague.Patients
             return view != null ? view.GetComponentInChildren<CartCargo>() : null;
         }
 
+        // ---------- Carroca: devolver ----------
+
+        // Chamado pela QueueReturnZone na maquina do Carregador
+        public void RequestReturnToQueue()
+        {
+            photonView.RPC(nameof(RpcRequestReturn), RpcTarget.MasterClient);
+        }
+
+        // Roda so no host: so volta quem nao foi examinado, e com espaco na fila
+        [PunRPC]
+        private void RpcRequestReturn()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+            if (!IsCarried || Diagnosis != TagState.Unassessed) return;
+            if (!PatientQueue.Instance.HasRoom) return;
+
+            photonView.RPC(nameof(RpcReleaseFromCart), RpcTarget.All);
+            PatientQueue.Instance.AddToEnd(this);
+        }
+
+        [PunRPC]
+        private void RpcReleaseFromCart()
+        {
+            if (carrierCargo != null)
+                carrierCargo.ClearPatient();
+
+            carrierCargo = null;
+            spriteRenderer.sortingOrder = defaultSortingOrder;
+        }
+
         // ---------- Movimento e animacao ----------
 
         private void Update()
         {
-            // So o host move na fila; na carroca quem posiciona e a CartCargo
+            // So o host move; na carroca quem posiciona e a CartCargo
             if (photonView.IsMine && hasTarget && !IsCarried && config != null)
             {
                 transform.position = Vector3.MoveTowards(

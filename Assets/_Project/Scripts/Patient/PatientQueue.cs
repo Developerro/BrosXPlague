@@ -13,11 +13,14 @@ namespace Plague.Patients
         [SerializeField] private Transform spawnPoint;
         [SerializeField] private Transform[] slots;
 
-        private readonly List<Patient> patients = new List<Patient>();
+        private readonly List<Patient> patients = new List<Patient>(); // ordem da fila, so no host
         private GameConfig config;
         private float spawnTimer;
 
-        private int Capacity => Mathf.Min(config.queueMaxCapacity, slots.Length);
+        public int Capacity => Mathf.Min(config.queueMaxCapacity, slots.Length);
+
+        // So vale no host, que e quem controla a ordem
+        public bool HasRoom => patients.Count < Capacity;
 
         private void Awake()
         {
@@ -50,7 +53,7 @@ namespace Plague.Patients
 
         private void SpawnPatient()
         {
-            if (patients.Count >= Capacity)
+            if (!HasRoom)
             {
                 // Temporario: aqui entra a fuga depois
                 Debug.Log("[PatientQueue] Fila cheia.");
@@ -68,12 +71,18 @@ namespace Plague.Patients
                 new object[] { archetype, infected }
             );
 
-            // Entra no fim da fila
-            Patient patient = instance.GetComponent<Patient>();
+            AddToEnd(instance.GetComponent<Patient>());
+        }
+
+        // So o host chama: coloca no fim da fila
+        public void AddToEnd(Patient patient)
+        {
+            if (!HasRoom || patients.Contains(patient)) return;
+
             patients.Add(patient);
 
             int index = patients.Count - 1;
-            patient.SetQueueSlot(index, slots[index].position);
+            patient.SetSlot(PatientState.Queued, index, slots[index].position);
         }
 
         // So o host chama: tira da fila e todo mundo atras avanca
@@ -82,7 +91,7 @@ namespace Plague.Patients
             if (!patients.Remove(patient)) return;
 
             for (int i = 0; i < patients.Count; i++)
-                patients[i].SetQueueSlot(i, slots[i].position);
+                patients[i].SetSlot(PatientState.Queued, i, slots[i].position);
         }
     }
 }

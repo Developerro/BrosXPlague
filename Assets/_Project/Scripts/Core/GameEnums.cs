@@ -27,4 +27,13 @@ namespace Plague.Core
         Cleared,
         Quarantined
     }
+
+    // Onde o paciente esta no fluxo do jogo
+    public enum PatientState
+    {
+        Queued,  // na fila
+        Waiting, // examinado, esperando a carroca
+        Carried, // na carroca
+        Fleeing  // reservado pra parte da fuga
+    }
 }
