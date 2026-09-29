@@ -23,6 +23,7 @@ namespace Plague.Patients
             spawnTimer = config.firstSpawnDelay;
         }
 
+        // So o host spawna
         private void Update()
         {
             if (!PhotonNetwork.IsMasterClient) return;
@@ -55,9 +56,12 @@ namespace Plague.Patients
                 new object[] { archetype, infected }
             );
 
+            // Entra no fim da fila
             Patient patient = instance.GetComponent<Patient>();
             patients.Add(patient);
-            patient.SetTarget(slots[patients.Count - 1].position);
+
+            int index = patients.Count - 1;
+            patient.SetQueueSlot(index, slots[index].position);
         }
     }
 }

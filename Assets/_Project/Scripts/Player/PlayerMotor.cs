@@ -11,6 +11,7 @@ namespace Plague.Player
         private GameConfig config;
 
         public Vector2 LastFacingDirection { get; private set; } = Vector2.down;
+        public bool UsesCart { get; set; }
 
         private void Awake()
         {
@@ -25,7 +26,7 @@ namespace Plague.Player
             config = GameManager.Instance.Config;
         }
 
-        /// Chamado de fora (input local ou rede). Espera vetor normalizado.
+        // Chamado de fora (input local ou rede). Espera vetor normalizado
         public void SetMoveInput(Vector2 direction)
         {
             moveInput = direction;
@@ -37,12 +38,23 @@ namespace Plague.Player
         {
             if (config == null) return;
 
-            Vector2 targetVelocity = moveInput * config.playerSpeed;
+            float speed = UsesCart ? config.cartSpeed : config.playerSpeed;
+            Vector2 targetVelocity = moveInput * speed;
+
             body.linearVelocity = Vector2.MoveTowards(
                 body.linearVelocity,
                 targetVelocity,
-                config.playerAcceleration * Time.fixedDeltaTime
+                GetAcceleration() * Time.fixedDeltaTime
             );
+        }
+
+        // Carroca: acelera devagar e freia mais devagar ainda
+        private float GetAcceleration()
+        {
+            if (!UsesCart) return config.playerAcceleration;
+
+            bool hasInput = moveInput.sqrMagnitude > 0.01f;
+            return hasInput ? config.cartAcceleration : config.cartDeceleration;
         }
     }
 }

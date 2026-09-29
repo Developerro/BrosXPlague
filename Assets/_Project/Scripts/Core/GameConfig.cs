@@ -10,6 +10,11 @@ namespace Plague.Core
         public float playerSpeed = 4f;
         public float playerAcceleration = 30f;
 
+        [Header("Cart")]
+        public float cartSpeed = 3.5f;
+        public float cartAcceleration = 3f; // baixo = demora pra pegar velocidade
+        public float cartDeceleration = 1.5f; // baixo = desliza muito ao soltar
+
         [Header("Interaction")]
         public float interactionRadius = 0.8f;
 

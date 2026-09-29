@@ -10,6 +10,7 @@ namespace Plague.Player
 
         private PlayerMotor motor;
         private InteractionDetector detector;
+        private bool isLocked;
 
         private void Awake()
         {
@@ -17,8 +18,18 @@ namespace Plague.Player
             detector = GetComponent<InteractionDetector>();
         }
 
+        // Trava movimento e interacao (ex: durante o QTE)
+        public void SetLocked(bool locked)
+        {
+            isLocked = locked;
+            if (locked)
+                motor.SetMoveInput(Vector2.zero);
+        }
+
         private void Update()
         {
+            if (isLocked) return;
+
             Vector2 direction = Vector2.zero;
 
             if (Input.GetKey(KeyCode.W)) direction.y += 1f;

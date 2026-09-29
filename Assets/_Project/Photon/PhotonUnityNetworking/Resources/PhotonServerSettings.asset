@@ -39,6 +39,9 @@ MonoBehaviour:
   - DestroySpaceship
   - Fire
   - RespawnSpaceship
+  - RpcSetQueueSlot
+  - RpcRequestDiagnosis
+  - RpcSetDiagnosis
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 0

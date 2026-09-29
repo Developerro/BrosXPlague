@@ -1,5 +1,6 @@
 using Photon.Pun;
 using UnityEngine;
+using Plague.Core;
 
 namespace Plague.Networking
 {
@@ -17,9 +18,9 @@ namespace Plague.Networking
                 return;
             }
 
-            // Host = Examiner, cliente = Carrier.
-            bool isExaminer = PhotonNetwork.IsMasterClient;
-            Transform spawnPoint = isExaminer ? examinerSpawnPoint : carrierSpawnPoint;
+            // Nasce no ponto do papel escolhido no lobby
+            PlayerRole role = PlayerRoleProperty.GetOrFallback(PhotonNetwork.LocalPlayer);
+            Transform spawnPoint = role == PlayerRole.Examiner ? examinerSpawnPoint : carrierSpawnPoint;
 
             PhotonNetwork.Instantiate(
                 playerPrefabName,

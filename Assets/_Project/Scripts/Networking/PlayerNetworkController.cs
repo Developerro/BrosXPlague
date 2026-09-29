@@ -13,13 +13,14 @@ namespace Plague.Networking
         [SerializeField] private Animator animator;
         [SerializeField] private RuntimeAnimatorController examinerController;
         [SerializeField] private RuntimeAnimatorController carrierController;
+        [SerializeField] private GameObject cart;
 
         public PlayerRole Role { get; private set; }
 
         private void Start()
         {
-            // O dono do PhotonView e o host? Entao ele e o Examiner.
-            Role = photonView.Owner.IsMasterClient ? PlayerRole.Examiner : PlayerRole.Carrier;
+            // Papel que o dono deste boneco escolheu no lobby
+            Role = PlayerRoleProperty.GetOrFallback(photonView.Owner);
 
             ApplyRoleVisual();
 
@@ -31,11 +32,16 @@ namespace Plague.Networking
 
         private void ApplyRoleVisual()
         {
-            if (animator == null) return;
+            if (animator != null)
+            {
+                animator.runtimeAnimatorController = Role == PlayerRole.Examiner
+                    ? examinerController
+                    : carrierController;
+            }
 
-            animator.runtimeAnimatorController = Role == PlayerRole.Examiner
-                ? examinerController
-                : carrierController;
+            // Carroca so aparece no Carregador
+            if (cart != null)
+                cart.SetActive(Role == PlayerRole.Carrier);
         }
 
         private void SetupLocalPlayer()
@@ -44,13 +50,16 @@ namespace Plague.Networking
 
             if (TryGetComponent(out InteractionDetector detector))
                 detector.SetRole(Role);
+
+            if (Role == PlayerRole.Carrier && TryGetComponent(out PlayerMotor motor))
+                motor.UsesCart = true;
         }
 
+        // O corpo remoto e movido pela rede, nao por input nem por fisica local
         private void SetupRemotePlayer()
         {
             gameObject.name = $"Player_{Role}_REMOTE";
 
-            // O corpo remoto e movido pela rede, nao por input nem por fisica local.
             if (TryGetComponent(out PlayerInputReader input))
                 input.enabled = false;
 

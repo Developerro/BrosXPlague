@@ -1,5 +1,6 @@
 using ExitGames.Client.Photon;
 using Photon.Pun;
+using UnityEngine;
 using Plague.Core;
 
 namespace Plague.Networking
@@ -29,6 +30,15 @@ namespace Plague.Networking
 
             role = (PlayerRole)(int)value;
             return true;
+        }
+
+        // Sem papel escolhido, cai na regra antiga (host = Examinador)
+        public static PlayerRole GetOrFallback(Photon.Realtime.Player player)
+        {
+            if (TryGet(player, out PlayerRole role)) return role;
+
+            Debug.LogWarning("[PlayerRoleProperty] Jogador sem papel escolhido. Usando host = Examinador.");
+            return player != null && player.IsMasterClient ? PlayerRole.Examiner : PlayerRole.Carrier;
         }
     }
 }
