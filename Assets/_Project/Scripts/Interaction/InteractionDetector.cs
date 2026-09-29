@@ -14,12 +14,15 @@ namespace Plague.Interaction
         private IInteractable currentTarget;
         private GameConfig config;
         private PlayerRole role;
+        private Transform origin;
 
         public PlayerRole Role => role;
         public IInteractable CurrentTarget => currentTarget;
 
-        /// A UI escuta isso pra mostrar/esconder o prompt
+        // A UI escuta isso pra mostrar/esconder o prompt
         public event Action<IInteractable> OnTargetChanged;
+
+        private Vector3 OriginPosition => origin != null ? origin.position : transform.position;
 
         private void Start()
         {
@@ -33,10 +36,16 @@ namespace Plague.Interaction
             };
         }
 
-        /// Definido em runtime pelo PlayerNetworkController, com base em quem e host.
+        // Definido em runtime pelo PlayerNetworkController
         public void SetRole(PlayerRole newRole)
         {
             role = newRole;
+        }
+
+        // De onde o alcance e medido (o Carregador usa a carroca)
+        public void SetOrigin(Transform newOrigin)
+        {
+            origin = newOrigin;
         }
 
         private void Update()
@@ -45,10 +54,13 @@ namespace Plague.Interaction
             RefreshTarget();
         }
 
+        // Pega o interagivel valido mais proximo da origem
         private void RefreshTarget()
         {
+            Vector3 center = OriginPosition;
+
             Physics2D.OverlapCircle(
-                transform.position,
+                center,
                 config.interactionRadius,
                 contactFilter,
                 overlapResults
@@ -62,7 +74,7 @@ namespace Plague.Interaction
                 if (!overlapResults[i].TryGetComponent(out IInteractable candidate)) continue;
                 if (!candidate.CanInteract(role)) continue;
 
-                float distance = (overlapResults[i].transform.position - transform.position).sqrMagnitude;
+                float distance = (overlapResults[i].transform.position - center).sqrMagnitude;
                 if (distance < closestDistance)
                 {
                     closestDistance = distance;
@@ -86,7 +98,7 @@ namespace Plague.Interaction
         {
             Gizmos.color = Color.cyan;
             float radius = config != null ? config.interactionRadius : 0.8f;
-            Gizmos.DrawWireSphere(transform.position, radius);
+            Gizmos.DrawWireSphere(OriginPosition, radius);
         }
     }
 }

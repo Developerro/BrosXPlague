@@ -7,6 +7,8 @@ namespace Plague.Patients
 {
     public class PatientQueue : MonoBehaviour
     {
+        public static PatientQueue Instance { get; private set; }
+
         [SerializeField] private Patient patientPrefab;
         [SerializeField] private Transform spawnPoint;
         [SerializeField] private Transform[] slots;
@@ -16,6 +18,16 @@ namespace Plague.Patients
         private float spawnTimer;
 
         private int Capacity => Mathf.Min(config.queueMaxCapacity, slots.Length);
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
 
         private void Start()
         {
@@ -62,6 +74,15 @@ namespace Plague.Patients
 
             int index = patients.Count - 1;
             patient.SetQueueSlot(index, slots[index].position);
+        }
+
+        // So o host chama: tira da fila e todo mundo atras avanca
+        public void RemovePatient(Patient patient)
+        {
+            if (!patients.Remove(patient)) return;
+
+            for (int i = 0; i < patients.Count; i++)
+                patients[i].SetQueueSlot(i, slots[i].position);
         }
     }
 }

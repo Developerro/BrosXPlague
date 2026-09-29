@@ -48,11 +48,22 @@ namespace Plague.Networking
         {
             gameObject.name = $"Player_{Role}_LOCAL";
 
+            bool isCarrier = Role == PlayerRole.Carrier;
+
             if (TryGetComponent(out InteractionDetector detector))
+            {
                 detector.SetRole(Role);
 
-            if (Role == PlayerRole.Carrier && TryGetComponent(out PlayerMotor motor))
+                // Carregador: alcance do E medido pela carroca
+                if (isCarrier && cart != null)
+                    detector.SetOrigin(cart.transform);
+            }
+
+            if (isCarrier && TryGetComponent(out PlayerMotor motor))
                 motor.UsesCart = true;
+
+            // Carroca desta maquina, pra checar se esta vazia
+            CartCargo.Local = isCarrier && cart != null ? cart.GetComponent<CartCargo>() : null;
         }
 
         // O corpo remoto e movido pela rede, nao por input nem por fisica local

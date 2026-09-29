@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7219816601338581172}
   - component: {fileID: 7643749426706789256}
   - component: {fileID: 7072138186541710227}
+  - component: {fileID: 3453338721181149559}
   m_Layer: 7
   m_Name: Cart
   m_TagString: Untagged
@@ -167,6 +168,20 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0361f917aa8cbf24eb8210b925d116b5, type: 3}
   minWheelFps: 6
   maxWheelFps: 20
+--- !u!114 &3453338721181149559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1385005510845498476}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc86bb3ecd813d428360b64abaf6cd4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Plague.Player.CartCargo
+  carrierRenderer: {fileID: 1995094550969828546}
+  seatOffset: {x: 0.1, y: 0.25}
 --- !u!1 &8334089217237579899
 GameObject:
   m_ObjectHideFlags: 0

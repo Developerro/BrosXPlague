@@ -42,6 +42,9 @@ MonoBehaviour:
   - RpcSetQueueSlot
   - RpcRequestDiagnosis
   - RpcSetDiagnosis
+  - RpcRequestPickup
+  - RpcSetBeingExamined
+  - RpcSetCarrier
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 0
