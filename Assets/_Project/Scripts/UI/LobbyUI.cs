@@ -30,8 +30,8 @@ namespace Plague.UI
         {
             hostButton.onClick.AddListener(OnHostClicked);
             joinButton.onClick.AddListener(OnJoinClicked);
-            examinerButton.onClick.AddListener(OnExaminerClicked);
-            carrierButton.onClick.AddListener(OnCarrierClicked);
+            examinerButton.onClick.AddListener(() => ToggleRole(PlayerRole.Examiner));
+            carrierButton.onClick.AddListener(() => ToggleRole(PlayerRole.Carrier));
             startButton.onClick.AddListener(OnStartClicked);
 
             ConnectionManager.Instance.OnStatusChanged += HandleStatus;
@@ -71,8 +71,18 @@ namespace Plague.UI
 
         // ---------- Tela de papeis ----------
 
-        private void OnExaminerClicked() => PlayerRoleProperty.SetLocal(PlayerRole.Examiner);
-        private void OnCarrierClicked() => PlayerRoleProperty.SetLocal(PlayerRole.Carrier);
+        // Clicou no proprio papel: desmarca. Clicou num papel livre: pega
+        private void ToggleRole(PlayerRole role)
+        {
+            bool alreadyMine = PlayerRoleProperty.TryGet(PhotonNetwork.LocalPlayer, out PlayerRole current)
+                && current == role;
+
+            if (alreadyMine)
+                PlayerRoleProperty.ClearLocal();
+            else
+                PlayerRoleProperty.SetLocal(role);
+        }
+
         private void OnStartClicked() => ConnectionManager.Instance.StartGame();
 
         // Redesenha tudo com o estado atual da sala
@@ -90,7 +100,7 @@ namespace Plague.UI
             startButton.interactable = ConnectionManager.Instance.CanStartGame();
         }
 
-        // Papel livre fica clicavel; papel ocupado mostra de quem e
+        // Livre ou seu: clicavel. Do parceiro: bloqueado
         private void UpdateRoleButton(Button button, TMP_Text label, string roleName, Photon.Realtime.Player owner)
         {
             if (owner == null)
@@ -98,9 +108,14 @@ namespace Plague.UI
                 label.text = roleName;
                 button.interactable = true;
             }
+            else if (owner.IsLocal)
+            {
+                label.text = $"{roleName} (você)";
+                button.interactable = true;
+            }
             else
             {
-                label.text = owner.IsLocal ? $"{roleName} (você)" : $"{roleName} (parceiro)";
+                label.text = $"{roleName} (parceiro)";
                 button.interactable = false;
             }
         }

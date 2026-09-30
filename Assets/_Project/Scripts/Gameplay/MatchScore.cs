@@ -71,9 +71,9 @@ namespace Plague.Gameplay
             Lives = lives;
             OnChanged?.Invoke();
 
-            // Temporario: no Passo 3 isso vira a tela de fim de jogo
-            if (Lives <= 0)
-                Debug.Log("[MatchScore] Acabaram as vidas.");
+            // Acabaram as vidas: cada tela encerra a partida sozinha
+            if (Lives <= 0 && GameManager.Instance.State == GameState.Running)
+                GameManager.Instance.SetState(GameState.GameOver);
         }
     }
 }

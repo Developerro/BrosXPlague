@@ -1,4 +1,5 @@
 using UnityEngine;
+using Plague.Core;
 using Plague.Interaction;
 
 namespace Plague.Player
@@ -11,6 +12,10 @@ namespace Plague.Player
         private PlayerMotor motor;
         private InteractionDetector detector;
         private bool isLocked;
+
+        private bool CanPlay => !isLocked
+            && GameManager.Instance != null
+            && GameManager.Instance.State == GameState.Running;
 
         private void Awake()
         {
@@ -28,7 +33,12 @@ namespace Plague.Player
 
         private void Update()
         {
-            if (isLocked) return;
+            // Travado ou partida acabou: nao anda nem interage
+            if (!CanPlay)
+            {
+                motor.SetMoveInput(Vector2.zero);
+                return;
+            }
 
             Vector2 direction = Vector2.zero;
 
