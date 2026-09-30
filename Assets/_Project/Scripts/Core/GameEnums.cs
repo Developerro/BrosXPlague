@@ -34,6 +34,13 @@ namespace Plague.Core
         Queued,  // na fila
         Waiting, // examinado, esperando a carroca
         Carried, // na carroca
+        Leaving, // entregue, indo embora
         Fleeing  // reservado pra parte da fuga
+    }
+
+    public enum ZoneType
+    {
+        Quarantine,
+        City
     }
 }

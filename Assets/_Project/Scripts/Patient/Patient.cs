@@ -45,6 +45,7 @@ namespace Plague.Patients
         private Vector3 lastPosition;
         private CartCargo carrierCargo;
         private int defaultSortingOrder;
+        private bool isBeingDestroyed;
 
         private bool HasArrived => hasTarget && (transform.position - targetPosition).sqrMagnitude < 0.0025f;
         private bool IsAtFront => State == PatientState.Queued && SlotIndex == 0 && HasArrived;
@@ -261,6 +262,16 @@ namespace Plague.Patients
             spriteRenderer.flipX = facingLeft;
         }
 
+        // Desce da carroca e volta a ser desenhado normalmente
+        private void ReleaseFromCart()
+        {
+            if (carrierCargo != null)
+                carrierCargo.ClearPatient();
+
+            carrierCargo = null;
+            spriteRenderer.sortingOrder = defaultSortingOrder;
+        }
+
         private static CartCargo FindCargo(int carrierViewId)
         {
             PhotonView view = PhotonView.Find(carrierViewId);
@@ -290,11 +301,26 @@ namespace Plague.Patients
         [PunRPC]
         private void RpcReleaseFromCart()
         {
-            if (carrierCargo != null)
-                carrierCargo.ClearPatient();
+            ReleaseFromCart();
+        }
 
-            carrierCargo = null;
-            spriteRenderer.sortingOrder = defaultSortingOrder;
+        // ---------- Entrega ----------
+
+        // So o host chama: desce da carroca e anda ate sumir
+        public void SendAway(Vector3 exitPosition)
+        {
+            photonView.RPC(nameof(RpcLeave), RpcTarget.All, exitPosition);
+        }
+
+        [PunRPC]
+        private void RpcLeave(Vector3 exitPosition)
+        {
+            ReleaseFromCart();
+
+            State = PatientState.Leaving;
+            SlotIndex = -1;
+            targetPosition = exitPosition;
+            hasTarget = true;
         }
 
         // ---------- Movimento e animacao ----------
@@ -309,6 +335,14 @@ namespace Plague.Patients
                     targetPosition,
                     config.patientMoveSpeed * Time.deltaTime
                 );
+
+                // Entregue: some quando chega no fim do caminho
+                if (State == PatientState.Leaving && HasArrived && !isBeingDestroyed)
+                {
+                    isBeingDestroyed = true;
+                    PhotonNetwork.Destroy(gameObject);
+                    return;
+                }
             }
 
             UpdateAnimation();

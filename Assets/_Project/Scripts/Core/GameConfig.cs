@@ -29,10 +29,12 @@ namespace Plague.Core
         public float needleSpeed = 220f; // graus/s
         public float targetArcSize = 45f; // graus
 
-        [Header("Contamination")]
-        public float maxContamination = 100f;
-        public float infectedReachedCityPenalty = 15f;
-        public float healthyQuarantinedPenalty = 5f;
-        public float queueOverflowPenalty = 10f;
+        [Header("Score")]
+        public int maxLives = 5; // vidas no comeco
+        public int livesCap = 5; // maximo de vidas que da pra ter
+        public int pointsPerCorrectDelivery = 1;
+        public int pointsPerBonusLife = 10; // a cada X pontos, +1 vida
+        public int livesLostInfectedInCity = 2; // doente na Cidade
+        public int livesLostHealthyInQuarantine = 1; // saudavel na Quarentena
     }
 }
