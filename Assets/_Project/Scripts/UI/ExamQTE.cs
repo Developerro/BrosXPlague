@@ -19,7 +19,16 @@ namespace Plague.UI
         [SerializeField] private Color dotOffColor = new Color(1f, 1f, 1f, 0.25f);
         [SerializeField] private Color dotOnColor = Color.white;
 
+        [Header("Erro")]
+        [SerializeField] private RectTransform shakeTarget;
+        [SerializeField] private Image background;
+        [SerializeField] private Color failColor = new Color(0.8f, 0.15f, 0.15f, 1f);
+        [SerializeField] private float shakeStrength = 12f; // em pixels
+
         public bool IsRunning { get; private set; }
+
+        // Aberto, ou acabou de fechar neste frame: o Espaco nao vira golpe
+        public bool BlocksInput => IsRunning || Time.frameCount == closedFrame;
 
         private GameConfig config;
         private Action<bool> onFinished; // devolve o resultado pra quem abriu
@@ -27,6 +36,10 @@ namespace Plague.UI
         private float arcStart;
         private float currentSpeed;
         private int hits;
+        private float failTimer;
+        private int closedFrame = -1;
+        private Vector2 shakeOrigin;
+        private Color backgroundColor;
 
         private void Awake()
         {
@@ -36,6 +49,9 @@ namespace Plague.UI
                 return;
             }
             Instance = this;
+
+            shakeOrigin = shakeTarget.anchoredPosition;
+            backgroundColor = background.color;
             panel.SetActive(false);
         }
 
@@ -50,6 +66,7 @@ namespace Plague.UI
             onFinished = onFinishedCallback;
             needleAngle = 0f;
             hits = 0;
+            failTimer = 0f;
             currentSpeed = config.needleSpeed * speedMultiplier;
 
             targetArc.fillAmount = config.targetArcSize / 360f;
@@ -66,6 +83,12 @@ namespace Plague.UI
         {
             if (!IsRunning) return;
 
+            if (failTimer > 0f)
+            {
+                UpdateFailFeedback();
+                return;
+            }
+
             // Z negativo gira no sentido horario
             needleAngle = Mathf.Repeat(needleAngle + currentSpeed * Time.deltaTime, 360f);
             needle.localEulerAngles = new Vector3(0f, 0f, -needleAngle);
@@ -75,7 +98,7 @@ namespace Plague.UI
             if (IsNeedleInsideArc())
                 RegisterHit();
             else
-                Finish(false);
+                Fail();
         }
 
         // Acertou: acende uma bolinha, acelera e muda a faixa de lugar
@@ -86,12 +109,34 @@ namespace Plague.UI
 
             if (hits >= config.qteRequiredHits)
             {
-                Finish(true);
+                SendResult(true);
+                Close();
                 return;
             }
 
             currentSpeed *= 1f + config.qteSpeedUpPerHit;
             PlaceArcAhead();
+        }
+
+        // Errou: o paciente ja foge, mas o QTE segura o Examinador chacoalhando
+        private void Fail()
+        {
+            SendResult(false);
+
+            failTimer = config.qteFailHoldDuration;
+            background.color = failColor;
+        }
+
+        private void UpdateFailFeedback()
+        {
+            failTimer -= Time.deltaTime;
+            shakeTarget.anchoredPosition = shakeOrigin + UnityEngine.Random.insideUnitCircle * shakeStrength;
+
+            if (failTimer > 0f) return;
+
+            shakeTarget.anchoredPosition = shakeOrigin;
+            background.color = backgroundColor;
+            Close();
         }
 
         // Faixa sempre um pouco a frente do ponteiro, pra dar tempo de reagir
@@ -114,15 +159,19 @@ namespace Plague.UI
             return offset <= config.targetArcSize;
         }
 
-        // Fecha e avisa o resultado
-        private void Finish(bool success)
+        // Avisa quem abriu, uma vez so
+        private void SendResult(bool success)
         {
-            IsRunning = false;
-            panel.SetActive(false);
-
             Action<bool> callback = onFinished;
             onFinished = null;
             callback?.Invoke(success);
+        }
+
+        private void Close()
+        {
+            IsRunning = false;
+            panel.SetActive(false);
+            closedFrame = Time.frameCount;
         }
 
         // Temporario: teste pelo Inspector

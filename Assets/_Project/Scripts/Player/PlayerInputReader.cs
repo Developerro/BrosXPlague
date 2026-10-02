@@ -1,6 +1,7 @@
 using UnityEngine;
 using Plague.Core;
 using Plague.Interaction;
+using Plague.UI;
 
 namespace Plague.Player
 {
@@ -8,19 +9,24 @@ namespace Plague.Player
     public class PlayerInputReader : MonoBehaviour
     {
         [SerializeField] private KeyCode interactKey = KeyCode.E;
+        [SerializeField] private KeyCode attackKey = KeyCode.Space;
 
         private PlayerMotor motor;
         private InteractionDetector detector;
+        private ExaminerAttack attack;
         private bool isLocked;
 
+        // Travado, partida acabou, ou QTE aberto: nao anda nem interage
         private bool CanPlay => !isLocked
             && GameManager.Instance != null
-            && GameManager.Instance.State == GameState.Running;
+            && GameManager.Instance.State == GameState.Running
+            && (ExamQTE.Instance == null || !ExamQTE.Instance.BlocksInput);
 
         private void Awake()
         {
             motor = GetComponent<PlayerMotor>();
             detector = GetComponent<InteractionDetector>();
+            attack = GetComponent<ExaminerAttack>();
         }
 
         // Trava movimento e interacao (ex: durante o QTE)
@@ -33,7 +39,6 @@ namespace Plague.Player
 
         private void Update()
         {
-            // Travado ou partida acabou: nao anda nem interage
             if (!CanPlay)
             {
                 motor.SetMoveInput(Vector2.zero);
@@ -51,6 +56,10 @@ namespace Plague.Player
 
             if (Input.GetKeyDown(interactKey) && detector != null)
                 detector.TryInteract();
+
+            // So faz efeito no Examinador
+            if (Input.GetKeyDown(attackKey) && attack != null)
+                attack.TryAttack();
         }
     }
 }

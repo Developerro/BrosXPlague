@@ -23,10 +23,15 @@ MonoBehaviour:
   patientSpawnInterval: 6
   patientMoveSpeed: 1.5
   infectionChance: 0.5
+  fleeSpeed: 3
+  attackRadius: 1.2
+  attackCooldown: 0.6
+  stunDuration: 6
   needleSpeed: 220
   targetArcSize: 45
   qteRequiredHits: 3
   qteSpeedUpPerHit: 0.3
+  qteFailHoldDuration: 1.5
   maxLives: 5
   livesCap: 5
   pointsPerCorrectDelivery: 75

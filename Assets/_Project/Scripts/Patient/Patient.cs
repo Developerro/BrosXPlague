@@ -13,6 +13,7 @@ namespace Plague.Patients
     public class Patient : MonoBehaviourPun, IPunInstantiateMagicCallback, IInteractable
     {
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int IsDizzyHash = Animator.StringToHash("IsDizzy");
         private const int CarriedSortingOrder = -1; // atras da carroca
 
         // Todos os pacientes existentes nesta maquina
@@ -35,6 +36,7 @@ namespace Plague.Patients
         public int SlotIndex { get; private set; } = -1;
         public TagState Diagnosis { get; private set; } = TagState.Unassessed;
         public bool IsBeingExamined { get; private set; }
+        public bool IsStunned { get; private set; }
         public bool IsCarried => State == PatientState.Carried;
 
         public Transform Transform => transform;
@@ -48,10 +50,11 @@ namespace Plague.Patients
         private int defaultSortingOrder;
         private bool isBeingDestroyed;
 
-        // Fuga: so o host usa
+        // Fuga e contencao: so o host usa
         private readonly List<Vector3> fleePath = new List<Vector3>();
         private int fleePathIndex;
         private DeliveryZone fleeDestination;
+        private float stunTimer;
 
         private bool HasArrived => hasTarget && (transform.position - targetPosition).sqrMagnitude < 0.0025f;
         private bool IsAtFront => State == PatientState.Queued && SlotIndex == 0 && HasArrived;
@@ -133,10 +136,12 @@ namespace Plague.Patients
                     && WaitingArea.Instance.HasRoom;
             }
 
-            // Carregador com a carroca vazia: quem espera, ou o primeiro da fila sem exame
+            // Carregador com a carroca vazia: quem espera, o primeiro da fila sem exame, ou fugitivo tonto
             if (CartCargo.Local == null || CartCargo.Local.HasPatient) return false;
 
-            return State == PatientState.Waiting || (IsAtFront && !IsBeingExamined);
+            return State == PatientState.Waiting
+                || (IsAtFront && !IsBeingExamined)
+                || (State == PatientState.Fleeing && IsStunned);
         }
 
         public void Interact(GameObject interactor)
@@ -231,14 +236,15 @@ namespace Plague.Patients
 
             bool fromQueue = IsAtFront && !IsBeingExamined;
             bool fromWaiting = State == PatientState.Waiting;
-            if (!fromQueue && !fromWaiting) return;
+            bool fromStun = State == PatientState.Fleeing && IsStunned;
+            if (!fromQueue && !fromWaiting && !fromStun) return;
 
             CartCargo cargo = FindCargo(carrierViewId);
             if (cargo == null || cargo.HasPatient) return;
 
             if (fromQueue)
                 PatientQueue.Instance.RemovePatient(this);
-            else
+            else if (fromWaiting)
                 WaitingArea.Instance.Remove(this);
 
             photonView.RPC(nameof(RpcSetCarrier), RpcTarget.All, carrierViewId);
@@ -250,6 +256,11 @@ namespace Plague.Patients
             State = PatientState.Carried;
             SlotIndex = -1;
             hasTarget = false;
+
+            // Se estava fugindo, a fuga acaba aqui
+            fleePath.Clear();
+            fleeDestination = null;
+            SetStunned(false);
 
             carrierCargo = FindCargo(carrierViewId);
             if (carrierCargo != null)
@@ -391,6 +402,47 @@ namespace Plague.Patients
                 fleeDestination.ResolveArrival(this);
         }
 
+        // ---------- Contencao ----------
+
+        // Chamado pelo tapa do Examinador
+        public void RequestStun()
+        {
+            photonView.RPC(nameof(RpcRequestStun), RpcTarget.MasterClient);
+        }
+
+        // Roda so no host: atordoa quem esta fugindo
+        [PunRPC]
+        private void RpcRequestStun()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+            if (State != PatientState.Fleeing || IsStunned) return;
+
+            stunTimer = config.stunDuration;
+            photonView.RPC(nameof(RpcSetStunned), RpcTarget.All, true);
+        }
+
+        [PunRPC]
+        private void RpcSetStunned(bool value)
+        {
+            SetStunned(value);
+        }
+
+        private void SetStunned(bool value)
+        {
+            IsStunned = value;
+
+            if (animator.runtimeAnimatorController != null)
+                animator.SetBool(IsDizzyHash, value);
+        }
+
+        // Host: conta o tempo tonto; acabou, volta a correr do mesmo ponto
+        private void UpdateStun()
+        {
+            stunTimer -= Time.deltaTime;
+            if (stunTimer <= 0f)
+                photonView.RPC(nameof(RpcSetStunned), RpcTarget.All, false);
+        }
+
         // ---------- Movimento e animacao ----------
 
         private void Update()
@@ -399,9 +451,16 @@ namespace Plague.Patients
             if (photonView.IsMine && config != null && !isBeingDestroyed)
             {
                 if (State == PatientState.Fleeing)
-                    UpdateFlee();
+                {
+                    if (IsStunned)
+                        UpdateStun();
+                    else
+                        UpdateFlee();
+                }
                 else if (hasTarget && !IsCarried)
+                {
                     UpdateWalk();
+                }
             }
 
             UpdateAnimation();
@@ -449,9 +508,9 @@ namespace Plague.Patients
             float speed = delta.magnitude / Mathf.Max(Time.deltaTime, 0.0001f);
             animator.SetFloat(SpeedHash, speed);
 
-            // Fugindo: a animacao de andar acelera pra parecer corrida
-            bool isFleeing = State == PatientState.Fleeing && config != null;
-            animator.speed = isFleeing ? config.fleeSpeed / config.patientMoveSpeed : 1f;
+            // Fugindo (e nao tonto): a animacao de andar acelera pra parecer corrida
+            bool isRunning = State == PatientState.Fleeing && !IsStunned && config != null;
+            animator.speed = isRunning ? config.fleeSpeed / config.patientMoveSpeed : 1f;
         }
     }
 }

@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 233600511661745659}
   - component: {fileID: 1579967707830455058}
   - component: {fileID: 4392867350781342887}
+  - component: {fileID: 2673996259038417557}
   m_Layer: 7
   m_Name: Player
   m_TagString: Untagged
@@ -389,6 +390,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Plague.Player.PlayerInputReader
   interactKey: 101
+  attackKey: 32
 --- !u!114 &-6189398716630750892
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -493,3 +495,16 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &2673996259038417557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8334089217237579899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d4355ccfb9279640b36df93d357ee89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Plague.Player.ExaminerAttack
+  animator: {fileID: 4392867350781342887}
