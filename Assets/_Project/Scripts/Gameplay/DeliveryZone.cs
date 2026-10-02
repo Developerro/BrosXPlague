@@ -6,7 +6,7 @@ using Plague.Player;
 
 namespace Plague.Gameplay
 {
-    // Quarentena ou Cidade: a carroca entrou, o paciente e entregue
+    // Quarentena ou Cidade: recebe quem chega de carroca ou fugindo
     [RequireComponent(typeof(Collider2D))]
     public class DeliveryZone : MonoBehaviourPun
     {
@@ -28,7 +28,6 @@ namespace Plague.Gameplay
             photonView.RPC(nameof(RpcRequestDelivery), RpcTarget.MasterClient, patientViewId);
         }
 
-        // Roda so no host: pontua e manda o paciente embora
         [PunRPC]
         private void RpcRequestDelivery(int patientViewId)
         {
@@ -37,6 +36,14 @@ namespace Plague.Gameplay
             PhotonView view = PhotonView.Find(patientViewId);
             if (view == null || !view.TryGetComponent(out Patient patient)) return;
             if (!patient.IsCarried) return;
+
+            ResolveArrival(patient);
+        }
+
+        // So o host: pontua ou tira vida, e manda o paciente embora
+        public void ResolveArrival(Patient patient)
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
 
             GameConfig config = GameManager.Instance.Config;
 

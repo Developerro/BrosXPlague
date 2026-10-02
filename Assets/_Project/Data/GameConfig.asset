@@ -14,12 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Plague.Core.GameConfig
   playerSpeed: 4
   playerAcceleration: 30
+  cartSpeed: 3.5
+  cartAcceleration: 3
+  cartDeceleration: 1.5
   interactionRadius: 0.8
   queueMaxCapacity: 6
-  lanternDuration: 1
-  thermometerDuration: 2
-  bloodlettingDuration: 3
-  maxContamination: 100
-  infectedReachedCityPenalty: 15
-  healthyQuarantinedPenalty: 5
-  queueOverflowPenalty: 10
+  firstSpawnDelay: 3
+  patientSpawnInterval: 6
+  patientMoveSpeed: 1.5
+  infectionChance: 0.5
+  needleSpeed: 220
+  targetArcSize: 45
+  qteRequiredHits: 3
+  qteSpeedUpPerHit: 0.3
+  maxLives: 5
+  livesCap: 5
+  pointsPerCorrectDelivery: 75
+  pointsPerBonusLife: 750
+  livesLostInfectedInCity: 2
+  livesLostHealthyInQuarantine: 1

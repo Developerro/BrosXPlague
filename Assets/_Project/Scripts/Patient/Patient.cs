@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Photon.Pun;
 using UnityEngine;
 using Plague.Core;
+using Plague.Gameplay;
 using Plague.Interaction;
 using Plague.Player;
 using Plague.UI;
@@ -46,6 +47,11 @@ namespace Plague.Patients
         private CartCargo carrierCargo;
         private int defaultSortingOrder;
         private bool isBeingDestroyed;
+
+        // Fuga: so o host usa
+        private readonly List<Vector3> fleePath = new List<Vector3>();
+        private int fleePathIndex;
+        private DeliveryZone fleeDestination;
 
         private bool HasArrived => hasTarget && (transform.position - targetPosition).sqrMagnitude < 0.0025f;
         private bool IsAtFront => State == PatientState.Queued && SlotIndex == 0 && HasArrived;
@@ -173,16 +179,13 @@ namespace Plague.Patients
             IsBeingExamined = value;
         }
 
-        // Acertou: pede pro host registrar. Errou: por enquanto tenta de novo (depois vira fuga)
+        // Acertou: pede o diagnostico. Errou: pede a fuga
         private void OnExamFinished(bool success)
         {
-            if (!success)
-            {
-                Debug.Log($"[Patient] {name}: errou o exame.");
-                return;
-            }
-
-            photonView.RPC(nameof(RpcRequestDiagnosis), RpcTarget.MasterClient);
+            if (success)
+                photonView.RPC(nameof(RpcRequestDiagnosis), RpcTarget.MasterClient);
+            else
+                photonView.RPC(nameof(RpcRequestFlee), RpcTarget.MasterClient);
         }
 
         // Roda so no host: registra, avisa os dois e manda pra area de espera
@@ -323,29 +326,102 @@ namespace Plague.Patients
             hasTarget = true;
         }
 
+        // ---------- Fuga ----------
+
+        // Roda so no host: errou o QTE
+        [PunRPC]
+        private void RpcRequestFlee()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+            if (State != PatientState.Queued) return;
+
+            StartFlee();
+        }
+
+        // So o host: sai de onde estiver e corre pro lugar errado
+        public void StartFlee()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+
+            ZoneType wrongZone = IsInfected ? ZoneType.City : ZoneType.Quarantine;
+            FleeRoute route = FleeRoute.Get(wrongZone);
+            if (route == null)
+            {
+                Debug.LogWarning($"[Patient] Sem rota de fuga pra {wrongZone}.");
+                return;
+            }
+
+            if (State == PatientState.Queued)
+                PatientQueue.Instance.RemovePatient(this);
+            else if (State == PatientState.Waiting)
+                WaitingArea.Instance.Remove(this);
+
+            fleeDestination = route.Zone;
+            fleePath.Clear();
+            fleePath.AddRange(route.BuildPath(transform.position));
+            fleePathIndex = 0;
+
+            photonView.RPC(nameof(RpcSetFleeing), RpcTarget.All);
+        }
+
+        [PunRPC]
+        private void RpcSetFleeing()
+        {
+            State = PatientState.Fleeing;
+            SlotIndex = -1;
+            hasTarget = false;
+        }
+
+        // Segue o caminho sorteado; no fim, chegou na zona errada
+        private void UpdateFlee()
+        {
+            if (fleePathIndex >= fleePath.Count) return;
+
+            Vector3 waypoint = fleePath[fleePathIndex];
+            transform.position = Vector3.MoveTowards(
+                transform.position,
+                waypoint,
+                config.fleeSpeed * Time.deltaTime
+            );
+
+            if ((transform.position - waypoint).sqrMagnitude > 0.0025f) return;
+
+            fleePathIndex++;
+            if (fleePathIndex >= fleePath.Count && fleeDestination != null)
+                fleeDestination.ResolveArrival(this);
+        }
+
         // ---------- Movimento e animacao ----------
 
         private void Update()
         {
             // So o host move; na carroca quem posiciona e a CartCargo
-            if (photonView.IsMine && hasTarget && !IsCarried && config != null)
+            if (photonView.IsMine && config != null && !isBeingDestroyed)
             {
-                transform.position = Vector3.MoveTowards(
-                    transform.position,
-                    targetPosition,
-                    config.patientMoveSpeed * Time.deltaTime
-                );
-
-                // Entregue: some quando chega no fim do caminho
-                if (State == PatientState.Leaving && HasArrived && !isBeingDestroyed)
-                {
-                    isBeingDestroyed = true;
-                    PhotonNetwork.Destroy(gameObject);
-                    return;
-                }
+                if (State == PatientState.Fleeing)
+                    UpdateFlee();
+                else if (hasTarget && !IsCarried)
+                    UpdateWalk();
             }
 
             UpdateAnimation();
+        }
+
+        // Fila, espera e saida depois de entregue
+        private void UpdateWalk()
+        {
+            transform.position = Vector3.MoveTowards(
+                transform.position,
+                targetPosition,
+                config.patientMoveSpeed * Time.deltaTime
+            );
+
+            // Entregue: some quando chega no fim do caminho
+            if (State == PatientState.Leaving && HasArrived)
+            {
+                isBeingDestroyed = true;
+                PhotonNetwork.Destroy(gameObject);
+            }
         }
 
         // Speed e flip calculados pela variacao de posicao
@@ -358,7 +434,10 @@ namespace Plague.Patients
             if (IsCarried)
             {
                 if (animator.runtimeAnimatorController != null)
+                {
+                    animator.speed = 1f;
                     animator.SetFloat(SpeedHash, 0f);
+                }
                 return;
             }
 
@@ -369,6 +448,10 @@ namespace Plague.Patients
 
             float speed = delta.magnitude / Mathf.Max(Time.deltaTime, 0.0001f);
             animator.SetFloat(SpeedHash, speed);
+
+            // Fugindo: a animacao de andar acelera pra parecer corrida
+            bool isFleeing = State == PatientState.Fleeing && config != null;
+            animator.speed = isFleeing ? config.fleeSpeed / config.patientMoveSpeed : 1f;
         }
     }
 }

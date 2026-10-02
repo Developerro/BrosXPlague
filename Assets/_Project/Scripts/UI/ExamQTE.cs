@@ -5,7 +5,7 @@ using Plague.Core;
 
 namespace Plague.UI
 {
-    // Minigame do exame: acertar a faixa com Espaco
+    // Minigame do exame: acertar a faixa com Espaco, varias vezes seguidas
     public class ExamQTE : MonoBehaviour
     {
         public static ExamQTE Instance { get; private set; }
@@ -14,12 +14,19 @@ namespace Plague.UI
         [SerializeField] private Image targetArc;
         [SerializeField] private RectTransform needle;
 
+        [Header("Progresso")]
+        [SerializeField] private Image[] progressDots;
+        [SerializeField] private Color dotOffColor = new Color(1f, 1f, 1f, 0.25f);
+        [SerializeField] private Color dotOnColor = Color.white;
+
         public bool IsRunning { get; private set; }
 
         private GameConfig config;
         private Action<bool> onFinished; // devolve o resultado pra quem abriu
         private float needleAngle;
         private float arcStart;
+        private float currentSpeed;
+        private int hits;
 
         private void Awake()
         {
@@ -37,18 +44,19 @@ namespace Plague.UI
             config = GameManager.Instance.Config;
         }
 
-        // Abre o QTE com a faixa numa posicao aleatoria
-        public void Open(Action<bool> onFinishedCallback)
+        // O multiplicador vem da dificuldade da partida (Passo 4)
+        public void Open(Action<bool> onFinishedCallback, float speedMultiplier = 1f)
         {
             onFinished = onFinishedCallback;
             needleAngle = 0f;
-
-            // Evita a faixa nascer em cima do ponteiro
-            arcStart = UnityEngine.Random.Range(60f, 300f);
+            hits = 0;
+            currentSpeed = config.needleSpeed * speedMultiplier;
 
             targetArc.fillAmount = config.targetArcSize / 360f;
-            targetArc.rectTransform.localEulerAngles = new Vector3(0f, 0f, -arcStart);
             needle.localEulerAngles = Vector3.zero;
+
+            PlaceArcAhead();
+            RefreshDots();
 
             panel.SetActive(true);
             IsRunning = true;
@@ -59,11 +67,44 @@ namespace Plague.UI
             if (!IsRunning) return;
 
             // Z negativo gira no sentido horario
-            needleAngle = Mathf.Repeat(needleAngle + config.needleSpeed * Time.deltaTime, 360f);
+            needleAngle = Mathf.Repeat(needleAngle + currentSpeed * Time.deltaTime, 360f);
             needle.localEulerAngles = new Vector3(0f, 0f, -needleAngle);
 
-            if (Input.GetKeyDown(KeyCode.Space))
-                Finish(IsNeedleInsideArc());
+            if (!Input.GetKeyDown(KeyCode.Space)) return;
+
+            if (IsNeedleInsideArc())
+                RegisterHit();
+            else
+                Finish(false);
+        }
+
+        // Acertou: acende uma bolinha, acelera e muda a faixa de lugar
+        private void RegisterHit()
+        {
+            hits++;
+            RefreshDots();
+
+            if (hits >= config.qteRequiredHits)
+            {
+                Finish(true);
+                return;
+            }
+
+            currentSpeed *= 1f + config.qteSpeedUpPerHit;
+            PlaceArcAhead();
+        }
+
+        // Faixa sempre um pouco a frente do ponteiro, pra dar tempo de reagir
+        private void PlaceArcAhead()
+        {
+            arcStart = Mathf.Repeat(needleAngle + UnityEngine.Random.Range(90f, 270f), 360f);
+            targetArc.rectTransform.localEulerAngles = new Vector3(0f, 0f, -arcStart);
+        }
+
+        private void RefreshDots()
+        {
+            for (int i = 0; i < progressDots.Length; i++)
+                progressDots[i].color = i < hits ? dotOnColor : dotOffColor;
         }
 
         // Ponteiro dentro da faixa, considerando a volta dos 360

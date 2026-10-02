@@ -25,15 +25,20 @@ namespace Plague.Core
         public float patientMoveSpeed = 1.5f;
         [Range(0f, 1f)] public float infectionChance = 0.5f; // 0.5 = 50%
 
+        [Header("Flee")]
+        public float fleeSpeed = 3f; // um pouco mais lento que a carroca
+
         [Header("Examination QTE")]
         public float needleSpeed = 220f; // graus/s
         public float targetArcSize = 45f; // graus
+        public int qteRequiredHits = 3; // acertos seguidos pra concluir
+        public float qteSpeedUpPerHit = 0.3f; // 0.3 = +30% a cada acerto
 
         [Header("Score")]
         public int maxLives = 5; // vidas no comeco
         public int livesCap = 5; // maximo de vidas que da pra ter
-        public int pointsPerCorrectDelivery = 1;
-        public int pointsPerBonusLife = 10; // a cada X pontos, +1 vida
+        public int pointsPerCorrectDelivery = 75;
+        public int pointsPerBonusLife = 750; // a cada X pontos, +1 vida
         public int livesLostInfectedInCity = 2; // doente na Cidade
         public int livesLostHealthyInQuarantine = 1; // saudavel na Quarentena
     }
