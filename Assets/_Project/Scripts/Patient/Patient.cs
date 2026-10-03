@@ -50,6 +50,10 @@ namespace Plague.Patients
         private int defaultSortingOrder;
         private bool isBeingDestroyed;
 
+        // Exame em andamento nesta maquina (so na do Examinador)
+        private bool isExaminingHere;
+        private PlayerInputReader examinerInput;
+
         // Fuga, contencao e carroca: so o host usa
         private readonly List<Vector3> fleePath = new List<Vector3>();
         private int fleePathIndex;
@@ -59,6 +63,7 @@ namespace Plague.Patients
 
         private bool HasArrived => hasTarget && (transform.position - targetPosition).sqrMagnitude < 0.0025f;
         private bool IsAtFront => State == PatientState.Queued && SlotIndex == 0 && HasArrived;
+        private bool IsStunnedFugitive => State == PatientState.Fleeing && IsStunned;
 
         private void Awake()
         {
@@ -128,13 +133,15 @@ namespace Plague.Patients
 
         public bool CanInteract(PlayerRole role)
         {
-            // Examinador: o primeiro da fila, e so se tiver lugar na espera
             if (role == PlayerRole.Examiner)
             {
-                return IsAtFront
-                    && Diagnosis == TagState.Unassessed
-                    && WaitingArea.Instance != null
-                    && WaitingArea.Instance.HasRoom;
+                if (Diagnosis != TagState.Unassessed) return false;
+
+                // Fugitivo tonto: examina em qualquer lugar
+                if (IsStunnedFugitive) return true;
+
+                // Na fila, so o primeiro, e com lugar na espera
+                return IsAtFront && WaitingArea.Instance != null && WaitingArea.Instance.HasRoom;
             }
 
             if (CartCargo.Local == null) return false;
@@ -143,10 +150,10 @@ namespace Plague.Patients
             bool holdingReturnable = CartCargo.Local.HasPatient
                 && CartCargo.Local.CurrentPatient.Diagnosis == TagState.Unassessed;
 
-            // Carregador: pega (ou troca por) quem espera, largado, fugitivo tonto, ou o primeiro da fila
+            // Carregador: quem espera, largado, fugitivo tonto (fora de exame), ou o primeiro da fila
             return State == PatientState.Waiting
                 || State == PatientState.Dropped
-                || (State == PatientState.Fleeing && IsStunned)
+                || (IsStunnedFugitive && !IsBeingExamined)
                 || (IsAtFront && !IsBeingExamined && !holdingReturnable);
         }
 
@@ -167,21 +174,41 @@ namespace Plague.Patients
         {
             if (ExamQTE.Instance == null || ExamQTE.Instance.IsRunning) return;
 
-            PlayerInputReader input = examiner.GetComponent<PlayerInputReader>();
-            if (input != null)
-                input.SetLocked(true);
+            examinerInput = examiner.GetComponent<PlayerInputReader>();
+            if (examinerInput != null)
+                examinerInput.SetLocked(true);
+
+            isExaminingHere = true;
 
             // Avisa os dois que esse paciente esta sendo examinado
             photonView.RPC(nameof(RpcSetBeingExamined), RpcTarget.All, true);
 
             ExamQTE.Instance.Open(success =>
             {
-                if (input != null)
-                    input.SetLocked(false);
-
-                photonView.RPC(nameof(RpcSetBeingExamined), RpcTarget.All, false);
+                EndLocalExam();
                 OnExamFinished(success);
             }, Difficulty.QteSpeedMultiplier);
+        }
+
+        // O fugitivo acordou no meio do QTE: fecha sem punicao
+        private void CancelLocalExam()
+        {
+            if (!isExaminingHere) return;
+
+            ExamQTE.Instance.Cancel();
+            EndLocalExam();
+        }
+
+        // Destrava o Examinador e avisa os dois que o exame acabou
+        private void EndLocalExam()
+        {
+            isExaminingHere = false;
+
+            if (examinerInput != null)
+                examinerInput.SetLocked(false);
+
+            examinerInput = null;
+            photonView.RPC(nameof(RpcSetBeingExamined), RpcTarget.All, false);
         }
 
         [PunRPC]
@@ -199,20 +226,27 @@ namespace Plague.Patients
                 photonView.RPC(nameof(RpcRequestFlee), RpcTarget.MasterClient);
         }
 
-        // Roda so no host: registra, avisa os dois e manda pra area de espera
+        // Roda so no host: registra e avisa os dois
         [PunRPC]
         private void RpcRequestDiagnosis()
         {
             if (!PhotonNetwork.IsMasterClient) return;
-            if (Diagnosis != TagState.Unassessed || State != PatientState.Queued) return;
-            if (!WaitingArea.Instance.HasRoom) return;
+            if (Diagnosis != TagState.Unassessed) return;
+
+            bool fromQueue = State == PatientState.Queued;
+            if (!fromQueue && !IsStunnedFugitive) return;
+            if (fromQueue && !WaitingArea.Instance.HasRoom) return;
 
             // Cleared = saudavel, Quarantined = doente
             TagState result = IsInfected ? TagState.Quarantined : TagState.Cleared;
             photonView.RPC(nameof(RpcSetDiagnosis), RpcTarget.All, (int)result);
 
-            PatientQueue.Instance.RemovePatient(this);
-            WaitingArea.Instance.Add(this);
+            // Da fila vai pra espera; o tonto continua tonto e depois volta a correr
+            if (fromQueue)
+            {
+                PatientQueue.Instance.RemovePatient(this);
+                WaitingArea.Instance.Add(this);
+            }
         }
 
         [PunRPC]
@@ -242,7 +276,7 @@ namespace Plague.Patients
 
             bool fromQueue = IsAtFront && !IsBeingExamined;
             bool fromWaiting = State == PatientState.Waiting;
-            bool fromStun = State == PatientState.Fleeing && IsStunned;
+            bool fromStun = IsStunnedFugitive && !IsBeingExamined;
             bool fromDropped = State == PatientState.Dropped;
             if (!fromQueue && !fromWaiting && !fromStun && !fromDropped) return;
 
@@ -396,21 +430,29 @@ namespace Plague.Patients
         private void RpcRequestFlee()
         {
             if (!PhotonNetwork.IsMasterClient) return;
-            if (State != PatientState.Queued) return;
 
-            StartFlee();
+            if (State == PatientState.Queued)
+            {
+                StartFlee();
+                return;
+            }
+
+            // Fugitivo tonto: acorda na hora e volta a correr
+            if (IsStunnedFugitive)
+                photonView.RPC(nameof(RpcSetStunned), RpcTarget.All, false);
         }
 
-        // So o host: sai de onde estiver e corre pro lugar errado
+        // So o host: sai de onde estiver e corre pra uma zona sorteada
         public void StartFlee()
         {
             if (!PhotonNetwork.IsMasterClient) return;
 
-            ZoneType wrongZone = IsInfected ? ZoneType.City : ZoneType.Quarantine;
-            FleeRoute route = FleeRoute.Get(wrongZone);
+            // 50% pra cada lado: pode acertar a zona por sorte
+            ZoneType zone = Random.value < 0.5f ? ZoneType.City : ZoneType.Quarantine;
+            FleeRoute route = FleeRoute.Get(zone);
             if (route == null)
             {
-                Debug.LogWarning($"[Patient] Sem rota de fuga pra {wrongZone}.");
+                Debug.LogWarning($"[Patient] Sem rota de fuga pra {zone}.");
                 return;
             }
 
@@ -485,6 +527,10 @@ namespace Plague.Patients
 
             if (animator.runtimeAnimatorController != null)
                 animator.SetBool(IsDizzyHash, value);
+
+            // Acordou no meio do exame: o QTE fecha sem punicao
+            if (!value)
+                CancelLocalExam();
         }
 
         // Host: conta o tempo tonto; acabou, volta a correr do mesmo ponto

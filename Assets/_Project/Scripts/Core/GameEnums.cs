@@ -36,7 +36,7 @@ namespace Plague.Core
         Carried, // na carroca
         Dropped, // largado no chao, esperando a carroca
         Leaving, // entregue, indo embora
-        Fleeing  // correndo pra zona errada
+        Fleeing  // correndo pra uma zona sorteada
     }
 
     public enum ZoneType

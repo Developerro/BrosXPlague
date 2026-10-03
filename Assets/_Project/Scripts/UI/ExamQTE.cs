@@ -60,7 +60,7 @@ namespace Plague.UI
             config = GameManager.Instance.Config;
         }
 
-        // O multiplicador vem da dificuldade da partida (Passo 4)
+        // O multiplicador vem da dificuldade da partida
         public void Open(Action<bool> onFinishedCallback, float speedMultiplier = 1f)
         {
             onFinished = onFinishedCallback;
@@ -77,6 +77,15 @@ namespace Plague.UI
 
             panel.SetActive(true);
             IsRunning = true;
+        }
+
+        // Fecha sem resultado (ex: o paciente acordou e voltou a correr)
+        public void Cancel()
+        {
+            if (!IsRunning || failTimer > 0f) return;
+
+            onFinished = null;
+            Close();
         }
 
         private void Update()
