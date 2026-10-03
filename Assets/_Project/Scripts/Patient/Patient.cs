@@ -156,7 +156,7 @@ namespace Plague.Patients
 
         // ---------- Exame ----------
 
-        // Trava o Examinador e abre o QTE
+        // Trava o Examinador e abre o QTE, mais rapido conforme a dificuldade
         private void StartExam(GameObject examiner)
         {
             if (ExamQTE.Instance == null || ExamQTE.Instance.IsRunning) return;
@@ -175,7 +175,7 @@ namespace Plague.Patients
 
                 photonView.RPC(nameof(RpcSetBeingExamined), RpcTarget.All, false);
                 OnExamFinished(success);
-            });
+            }, Difficulty.QteSpeedMultiplier);
         }
 
         [PunRPC]
@@ -383,7 +383,7 @@ namespace Plague.Patients
             hasTarget = false;
         }
 
-        // Segue o caminho sorteado; no fim, chegou na zona errada
+        // Segue o caminho sorteado, mais rapido conforme a dificuldade
         private void UpdateFlee()
         {
             if (fleePathIndex >= fleePath.Count) return;
@@ -392,7 +392,7 @@ namespace Plague.Patients
             transform.position = Vector3.MoveTowards(
                 transform.position,
                 waypoint,
-                config.fleeSpeed * Time.deltaTime
+                Difficulty.FleeSpeed * Time.deltaTime
             );
 
             if ((transform.position - waypoint).sqrMagnitude > 0.0025f) return;
@@ -508,9 +508,9 @@ namespace Plague.Patients
             float speed = delta.magnitude / Mathf.Max(Time.deltaTime, 0.0001f);
             animator.SetFloat(SpeedHash, speed);
 
-            // Fugindo (e nao tonto): a animacao de andar acelera pra parecer corrida
+            // Fugindo (e nao tonto): a animacao acompanha a velocidade da fuga
             bool isRunning = State == PatientState.Fleeing && !IsStunned && config != null;
-            animator.speed = isRunning ? config.fleeSpeed / config.patientMoveSpeed : 1f;
+            animator.speed = isRunning ? Difficulty.FleeSpeed / config.patientMoveSpeed : 1f;
         }
     }
 }

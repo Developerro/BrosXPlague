@@ -21,12 +21,11 @@ namespace Plague.Core
         [Header("Patient Queue")]
         public int queueMaxCapacity = 6;
         public float firstSpawnDelay = 3f;
-        public float patientSpawnInterval = 6f;
         public float patientMoveSpeed = 1.5f;
         [Range(0f, 1f)] public float infectionChance = 0.5f; // 0.5 = 50%
 
-        [Header("Flee")]
-        public float fleeSpeed = 3f; // um pouco mais lento que a carroca
+        [Header("Panic")]
+        public float panicCheckInterval = 10f; // de quanto em quanto tempo sorteia
 
         [Header("Containment")]
         public float attackRadius = 1.2f; // alcance do tapa
@@ -38,7 +37,18 @@ namespace Plague.Core
         public float targetArcSize = 45f; // graus
         public int qteRequiredHits = 3; // acertos seguidos pra concluir
         public float qteSpeedUpPerHit = 0.3f; // 0.3 = +30% a cada acerto
-        public float qteFailHoldDuration = 2f; // Examinador travado depois de errar
+        public float qteFailHoldDuration = 1.5f; // Examinador travado depois de errar
+
+        [Header("Difficulty")]
+        public int difficultyStartScore = 525; // comeca a subir (7 entregas)
+        public int difficultyMaxScore = 2250; // chega no maximo (30 entregas)
+        public float spawnIntervalStart = 12f;
+        public float spawnIntervalEnd = 2.5f;
+        public float fleeSpeedStart = 1.8f;
+        public float fleeSpeedEnd = 3f; // um pouco mais lento que a carroca
+        [Range(0f, 1f)] public float panicChanceStart = 0.05f;
+        [Range(0f, 1f)] public float panicChanceEnd = 0.25f;
+        public float qteMaxDifficultyBonus = 0.3f; // QTE ate +30% mais rapido
 
         [Header("Score")]
         public int maxLives = 5; // vidas no comeco
