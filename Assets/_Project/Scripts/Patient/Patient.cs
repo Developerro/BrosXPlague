@@ -50,11 +50,12 @@ namespace Plague.Patients
         private int defaultSortingOrder;
         private bool isBeingDestroyed;
 
-        // Fuga e contencao: so o host usa
+        // Fuga, contencao e carroca: so o host usa
         private readonly List<Vector3> fleePath = new List<Vector3>();
         private int fleePathIndex;
         private DeliveryZone fleeDestination;
         private float stunTimer;
+        private bool wasFugitive;
 
         private bool HasArrived => hasTarget && (transform.position - targetPosition).sqrMagnitude < 0.0025f;
         private bool IsAtFront => State == PatientState.Queued && SlotIndex == 0 && HasArrived;
@@ -136,12 +137,17 @@ namespace Plague.Patients
                     && WaitingArea.Instance.HasRoom;
             }
 
-            // Carregador com a carroca vazia: quem espera, o primeiro da fila sem exame, ou fugitivo tonto
-            if (CartCargo.Local == null || CartCargo.Local.HasPatient) return false;
+            if (CartCargo.Local == null) return false;
 
+            // Com alguem devolvivel na carroca, a fila e pra devolver, nao pra trocar
+            bool holdingReturnable = CartCargo.Local.HasPatient
+                && CartCargo.Local.CurrentPatient.Diagnosis == TagState.Unassessed;
+
+            // Carregador: pega (ou troca por) quem espera, largado, fugitivo tonto, ou o primeiro da fila
             return State == PatientState.Waiting
-                || (IsAtFront && !IsBeingExamined)
-                || (State == PatientState.Fleeing && IsStunned);
+                || State == PatientState.Dropped
+                || (State == PatientState.Fleeing && IsStunned)
+                || (IsAtFront && !IsBeingExamined && !holdingReturnable);
         }
 
         public void Interact(GameObject interactor)
@@ -228,7 +234,7 @@ namespace Plague.Patients
             photonView.RPC(nameof(RpcRequestPickup), RpcTarget.MasterClient, carrierView.ViewID);
         }
 
-        // Roda so no host: confere de onde ele sai e avisa os dois
+        // Roda so no host: confere de onde ele sai, troca se precisar e avisa os dois
         [PunRPC]
         private void RpcRequestPickup(int carrierViewId)
         {
@@ -237,16 +243,25 @@ namespace Plague.Patients
             bool fromQueue = IsAtFront && !IsBeingExamined;
             bool fromWaiting = State == PatientState.Waiting;
             bool fromStun = State == PatientState.Fleeing && IsStunned;
-            if (!fromQueue && !fromWaiting && !fromStun) return;
+            bool fromDropped = State == PatientState.Dropped;
+            if (!fromQueue && !fromWaiting && !fromStun && !fromDropped) return;
 
             CartCargo cargo = FindCargo(carrierViewId);
-            if (cargo == null || cargo.HasPatient) return;
+            if (cargo == null) return;
+
+            // Carroca cheia: larga quem esta nela e pega este
+            if (cargo.HasPatient)
+            {
+                if (cargo.CurrentPatient == this) return;
+                cargo.CurrentPatient.DropFromCart();
+            }
 
             if (fromQueue)
                 PatientQueue.Instance.RemovePatient(this);
             else if (fromWaiting)
                 WaitingArea.Instance.Remove(this);
 
+            wasFugitive = fromStun;
             photonView.RPC(nameof(RpcSetCarrier), RpcTarget.All, carrierViewId);
         }
 
@@ -290,6 +305,43 @@ namespace Plague.Patients
         {
             PhotonView view = PhotonView.Find(carrierViewId);
             return view != null ? view.GetComponentInChildren<CartCargo>() : null;
+        }
+
+        // ---------- Carroca: largar ----------
+
+        // Chamado na maquina do Carregador (E sem nada por perto)
+        public void RequestDrop()
+        {
+            photonView.RPC(nameof(RpcRequestDrop), RpcTarget.MasterClient);
+        }
+
+        [PunRPC]
+        private void RpcRequestDrop()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+            DropFromCart();
+        }
+
+        // So o host: ex-fugitivo volta a fugir; o resto fica parado onde caiu
+        private void DropFromCart()
+        {
+            if (!IsCarried) return;
+
+            photonView.RPC(nameof(RpcReleaseFromCart), RpcTarget.All);
+
+            if (wasFugitive)
+                StartFlee();
+            else
+                photonView.RPC(nameof(RpcSetDropped), RpcTarget.All, transform.position);
+        }
+
+        [PunRPC]
+        private void RpcSetDropped(Vector3 position)
+        {
+            State = PatientState.Dropped;
+            SlotIndex = -1;
+            targetPosition = position;
+            hasTarget = true;
         }
 
         // ---------- Carroca: devolver ----------
@@ -466,7 +518,7 @@ namespace Plague.Patients
             UpdateAnimation();
         }
 
-        // Fila, espera e saida depois de entregue
+        // Fila, espera, largado e saida depois de entregue
         private void UpdateWalk()
         {
             transform.position = Vector3.MoveTowards(

@@ -54,12 +54,25 @@ namespace Plague.Player
 
             motor.SetMoveInput(direction.normalized);
 
-            if (Input.GetKeyDown(interactKey) && detector != null)
-                detector.TryInteract();
+            if (Input.GetKeyDown(interactKey))
+                HandleInteract();
 
             // So faz efeito no Examinador
             if (Input.GetKeyDown(attackKey) && attack != null)
                 attack.TryAttack();
+        }
+
+        // Tem algo perto: interage. Nada perto e carroca cheia: larga o paciente
+        private void HandleInteract()
+        {
+            if (detector != null && detector.CurrentTarget != null)
+            {
+                detector.TryInteract();
+                return;
+            }
+
+            if (CartCargo.Local != null && CartCargo.Local.HasPatient)
+                CartCargo.Local.CurrentPatient.RequestDrop();
         }
     }
 }

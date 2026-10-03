@@ -34,8 +34,9 @@ namespace Plague.Core
         Queued,  // na fila
         Waiting, // examinado, esperando a carroca
         Carried, // na carroca
+        Dropped, // largado no chao, esperando a carroca
         Leaving, // entregue, indo embora
-        Fleeing  // reservado pra parte da fuga
+        Fleeing  // correndo pra zona errada
     }
 
     public enum ZoneType
