@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4660847096479124034}
   - component: {fileID: 7495240147056229583}
   - component: {fileID: 8263745554277102145}
+  - component: {fileID: 8026234030400606530}
   m_Layer: 6
   m_Name: Patient
   m_TagString: Untagged
@@ -179,3 +180,19 @@ MonoBehaviour:
   m_SynchronizeRotation: 0
   m_SynchronizeScale: 0
   m_UseLocal: 1
+--- !u!111 &8026234030400606530
+Animation:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6983702205395440566}
+  m_Enabled: 1
+  serializedVersion: 4
+  m_Animation: {fileID: 7400000, guid: e9d5b3d4f654dc34899591031bb60580, type: 2}
+  m_Animations: []
+  m_WrapMode: 0
+  m_PlayAutomatically: 1
+  m_AnimatePhysics: 0
+  m_UpdateMode: 0
+  m_CullingType: 0
