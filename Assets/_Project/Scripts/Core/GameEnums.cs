@@ -11,6 +11,7 @@ namespace Plague.Core
         Lobby,
         Preparing,
         Running,
+        Shopping, // loja aberta, jogo pausado
         GameOver
     }
 
@@ -43,5 +44,15 @@ namespace Plague.Core
     {
         Quarantine,
         City
+    }
+
+    public enum BuffType
+    {
+        StableCart,    // carroca menos derrapante
+        BiggerQueue,   // +2 lugares na fila
+        BiggerWaiting, // +2 lugares na espera
+        PermanentStun, // tonto so acorda quando pego
+        ExtraMaxLife,  // +1 vida maxima
+        DoubleCart     // duas pessoas na carroca
     }
 }

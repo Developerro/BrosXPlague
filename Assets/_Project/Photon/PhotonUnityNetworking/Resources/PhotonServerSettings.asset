@@ -58,6 +58,10 @@ MonoBehaviour:
   - RpcSetStunned
   - RpcRequestDrop
   - RpcSetDropped
+  - RpcBuy
+  - RpcCloseShop
+  - RpcOpenShop
+  - RpcVote
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 0
