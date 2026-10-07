@@ -5,7 +5,7 @@ using Plague.Core;
 
 namespace Plague.Gameplay
 {
-    // Pontos e vidas da partida: o host decide, os dois recebem
+    // Pontos, vidas e moedas da partida: o host decide, os dois recebem
     [RequireComponent(typeof(PhotonView))]
     public class MatchScore : MonoBehaviourPun
     {
@@ -13,6 +13,7 @@ namespace Plague.Gameplay
 
         public int Score { get; private set; }
         public int Lives { get; private set; }
+        public int Coins { get; private set; }
 
         public event Action OnChanged; // o HUD escuta
 
@@ -34,10 +35,11 @@ namespace Plague.Gameplay
             config = GameManager.Instance.Config;
             Score = 0;
             Lives = config.maxLives;
+            Coins = 0;
             OnChanged?.Invoke();
         }
 
-        // So o host chama: soma pontos e da vida extra a cada X pontos
+        // So o host chama: soma pontos e moedas, e da vida extra a cada X pontos
         public void RegisterCorrect()
         {
             if (!PhotonNetwork.IsMasterClient) return;
@@ -49,26 +51,36 @@ namespace Plague.Gameplay
             if (reachedBonus)
                 newLives = Mathf.Min(config.livesCap, Lives + 1);
 
-            SendScore(newScore, newLives);
+            SendScore(newScore, newLives, Coins + config.coinsPerCorrectDelivery);
         }
 
         // So o host chama
         public void RegisterMistake(int livesLost)
         {
             if (!PhotonNetwork.IsMasterClient) return;
-            SendScore(Score, Mathf.Max(0, Lives - livesLost));
+            SendScore(Score, Mathf.Max(0, Lives - livesLost), Coins);
         }
 
-        private void SendScore(int score, int lives)
+        // So o host chama: desconta se tiver moeda suficiente
+        public bool TrySpendCoins(int amount)
         {
-            photonView.RPC(nameof(RpcSetScore), RpcTarget.All, score, lives);
+            if (!PhotonNetwork.IsMasterClient || Coins < amount) return false;
+
+            SendScore(Score, Lives, Coins - amount);
+            return true;
+        }
+
+        private void SendScore(int score, int lives, int coins)
+        {
+            photonView.RPC(nameof(RpcSetScore), RpcTarget.All, score, lives, coins);
         }
 
         [PunRPC]
-        private void RpcSetScore(int score, int lives)
+        private void RpcSetScore(int score, int lives, int coins)
         {
             Score = score;
             Lives = lives;
+            Coins = coins;
             OnChanged?.Invoke();
 
             // Acabaram as vidas: cada tela encerra a partida sozinha

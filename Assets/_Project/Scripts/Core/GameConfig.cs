@@ -57,5 +57,9 @@ namespace Plague.Core
         public int pointsPerBonusLife = 750; // a cada X pontos, +1 vida
         public int livesLostInfectedInCity = 2; // doente na Cidade
         public int livesLostHealthyInQuarantine = 1; // saudavel na Quarentena
+
+        [Header("Shop")]
+        public int coinsPerCorrectDelivery = 10;
+        public int shopIntervalScore = 750; // a loja abre a cada X pontos
     }
 }
