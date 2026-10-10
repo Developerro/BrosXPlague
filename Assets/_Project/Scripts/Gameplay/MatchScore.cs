@@ -15,6 +15,9 @@ namespace Plague.Gameplay
         public int Lives { get; private set; }
         public int Coins { get; private set; }
 
+        // Maximo de vidas: sobe com o buff Vida extra
+        public int LivesCap => config.livesCap + (ShopManager.IsActive(BuffType.ExtraMaxLife) ? config.extraMaxLives : 0);
+
         public event Action OnChanged; // o HUD escuta
 
         private GameConfig config;
@@ -37,6 +40,15 @@ namespace Plague.Gameplay
             Lives = config.maxLives;
             Coins = 0;
             OnChanged?.Invoke();
+
+            if (ShopManager.Instance != null)
+                ShopManager.Instance.OnBuffBought += HandleBuffBought;
+        }
+
+        private void OnDestroy()
+        {
+            if (ShopManager.Instance != null)
+                ShopManager.Instance.OnBuffBought -= HandleBuffBought;
         }
 
         // So o host chama: soma pontos e moedas, e da vida extra a cada X pontos
@@ -49,7 +61,7 @@ namespace Plague.Gameplay
 
             bool reachedBonus = newScore / config.pointsPerBonusLife > Score / config.pointsPerBonusLife;
             if (reachedBonus)
-                newLives = Mathf.Min(config.livesCap, Lives + 1);
+                newLives = Mathf.Min(LivesCap, Lives + 1);
 
             SendScore(newScore, newLives, Coins + config.coinsPerCorrectDelivery);
         }
@@ -68,6 +80,13 @@ namespace Plague.Gameplay
 
             SendScore(Score, Lives, Coins - amount);
             return true;
+        }
+
+        // Host: comprou Vida extra, ja ganha a vida
+        private void HandleBuffBought(BuffType buff)
+        {
+            if (buff != BuffType.ExtraMaxLife || !PhotonNetwork.IsMasterClient) return;
+            SendScore(Score, Mathf.Min(LivesCap, Lives + config.extraMaxLives), Coins);
         }
 
         private void SendScore(int score, int lives, int coins)

@@ -536,6 +536,9 @@ namespace Plague.Patients
         // Host: conta o tempo tonto; acabou, volta a correr do mesmo ponto
         private void UpdateStun()
         {
+            // Tontura eterna: so acorda quando for pego
+            if (ShopManager.IsActive(BuffType.PermanentStun)) return;
+
             stunTimer -= Time.deltaTime;
             if (stunTimer <= 0f)
                 photonView.RPC(nameof(RpcSetStunned), RpcTarget.All, false);
