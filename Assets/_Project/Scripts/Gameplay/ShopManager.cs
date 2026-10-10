@@ -32,13 +32,14 @@ namespace Plague.Gameplay
             new BuffOffer { type = BuffType.BiggerQueue, title = "Fila maior", description = "+2 lugares na fila.", price = 30 },
             new BuffOffer { type = BuffType.BiggerWaiting, title = "Espera maior", description = "+2 lugares na área de espera.", price = 30 },
             new BuffOffer { type = BuffType.PermanentStun, title = "Tontura eterna", description = "Quem leva o tapa só acorda quando for pego.", price = 60 },
-            new BuffOffer { type = BuffType.ExtraMaxLife, title = "Vida extra", description = "+1 no máximo de vidas, e já ganha essa vida.", price = 50 }
+            new BuffOffer { type = BuffType.ExtraMaxLife, title = "Vida extra", description = "+1 no máximo de vidas, e já ganha essa vida.", price = 50 },
+            new BuffOffer { type = BuffType.ExaminerSpeed, title = "Examinador veloz", description = "O Examinador corre 30% mais rápido.", price = 40 }
         };
 
         public event System.Action OnShopOpened;
         public event System.Action OnVotesChanged;
         public event System.Action OnShopClosed;
-        public event System.Action<BuffType> OnBuffBought; // os efeitos escutam (Passo 3)
+        public event System.Action<BuffType> OnBuffBought; // os efeitos escutam
 
         public bool IsOpen { get; private set; }
         public BuffOffer[] CurrentOffers { get; private set; } = new BuffOffer[0];
@@ -76,6 +77,9 @@ namespace Plague.Gameplay
             // Nunca deixa o jogo pausado ao sair da cena
             Time.timeScale = 1f;
         }
+
+        // Atalho pros efeitos: a dupla ja comprou esse buff?
+        public static bool IsActive(BuffType type) => Instance != null && Instance.owned.Contains(type);
 
         public bool HasBuff(BuffType type) => owned.Contains(type);
 

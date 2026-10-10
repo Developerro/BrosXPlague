@@ -1,5 +1,6 @@
 using UnityEngine;
 using Plague.Core;
+using Plague.Gameplay;
 
 namespace Plague.Player
 {
@@ -38,8 +39,7 @@ namespace Plague.Player
         {
             if (config == null) return;
 
-            float speed = UsesCart ? config.cartSpeed : config.playerSpeed;
-            Vector2 targetVelocity = moveInput * speed;
+            Vector2 targetVelocity = moveInput * GetSpeed();
 
             body.linearVelocity = Vector2.MoveTowards(
                 body.linearVelocity,
@@ -48,13 +48,24 @@ namespace Plague.Player
             );
         }
 
-        // Carroca: acelera devagar e freia mais devagar ainda
+        // Carroca tem velocidade propria; quem anda a pe pode ter o buff de velocidade
+        private float GetSpeed()
+        {
+            if (UsesCart) return config.cartSpeed;
+
+            bool isFast = ShopManager.IsActive(BuffType.ExaminerSpeed);
+            return isFast ? config.playerSpeed * config.examinerSpeedMultiplier : config.playerSpeed;
+        }
+
+        // Carroca: acelera devagar e freia mais devagar ainda; o buff melhora os dois
         private float GetAcceleration()
         {
             if (!UsesCart) return config.playerAcceleration;
 
             bool hasInput = moveInput.sqrMagnitude > 0.01f;
-            return hasInput ? config.cartAcceleration : config.cartDeceleration;
+            float value = hasInput ? config.cartAcceleration : config.cartDeceleration;
+
+            return ShopManager.IsActive(BuffType.StableCart) ? value * config.stableCartMultiplier : value;
         }
     }
 }

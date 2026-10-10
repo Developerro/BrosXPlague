@@ -24,6 +24,9 @@ namespace Plague.Core
         public float patientMoveSpeed = 1.5f;
         [Range(0f, 1f)] public float infectionChance = 0.5f; // 0.5 = 50%
 
+        [Header("Waiting Area")]
+        public int waitingAreaCapacity = 4; // lugares sem o buff
+
         [Header("Panic")]
         public float panicCheckInterval = 10f; // de quanto em quanto tempo sorteia
 
@@ -61,5 +64,12 @@ namespace Plague.Core
         [Header("Shop")]
         public int coinsPerCorrectDelivery = 10;
         public int shopIntervalScore = 750; // a loja abre a cada X pontos
+
+        [Header("Buffs")]
+        public float stableCartMultiplier = 2f; // Carroca firme: acelera e freia X vezes mais
+        public float examinerSpeedMultiplier = 1.3f; // Examinador veloz: +30%
+        public int bonusQueueSlots = 2; // Fila maior
+        public int bonusWaitingSpots = 2; // Espera maior
+        public int extraMaxLives = 1; // Vida extra
     }
 }

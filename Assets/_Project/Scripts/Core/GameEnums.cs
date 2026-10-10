@@ -53,6 +53,8 @@ namespace Plague.Core
         BiggerWaiting, // +2 lugares na espera
         PermanentStun, // tonto so acorda quando pego
         ExtraMaxLife,  // +1 vida maxima
-        DoubleCart     // duas pessoas na carroca
+        DoubleCart,    // duas pessoas na carroca
+        ExaminerSpeed, // Examinador corre mais rapido
+        CartRunOver    // carroca atropela
     }
 }

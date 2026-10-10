@@ -1,5 +1,6 @@
 using UnityEngine;
 using Plague.Core;
+using Plague.Gameplay;
 
 namespace Plague.Patients
 {
@@ -11,8 +12,22 @@ namespace Plague.Patients
         [SerializeField] private Transform[] spots;
 
         private Patient[] occupants; // so o host usa
+        private GameConfig config;
 
-        public int Capacity => spots.Length;
+        // O buff Espera maior libera os lugares extras
+        public int Capacity
+        {
+            get
+            {
+                if (config == null) return spots.Length;
+
+                int capacity = config.waitingAreaCapacity;
+                if (ShopManager.IsActive(BuffType.BiggerWaiting))
+                    capacity += config.bonusWaitingSpots;
+
+                return Mathf.Min(capacity, spots.Length);
+            }
+        }
 
         // Vale nas duas maquinas: conta pelo estado sincronizado dos pacientes
         public bool HasRoom => Patient.CountInState(PatientState.Waiting) < Capacity;
@@ -28,10 +43,15 @@ namespace Plague.Patients
             occupants = new Patient[spots.Length];
         }
 
-        // So o host chama: coloca no primeiro lugar livre
+        private void Start()
+        {
+            config = GameManager.Instance.Config;
+        }
+
+        // So o host chama: coloca no primeiro lugar livre que esteja liberado
         public void Add(Patient patient)
         {
-            for (int i = 0; i < occupants.Length; i++)
+            for (int i = 0; i < Capacity; i++)
             {
                 if (occupants[i] != null) continue;
 

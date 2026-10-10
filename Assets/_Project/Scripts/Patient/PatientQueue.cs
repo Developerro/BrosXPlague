@@ -20,7 +20,18 @@ namespace Plague.Patients
         private float spawnTimer;
         private float panicTimer;
 
-        public int Capacity => Mathf.Min(config.queueMaxCapacity, slots.Length);
+        // O buff Fila maior libera os slots extras
+        public int Capacity
+        {
+            get
+            {
+                int capacity = config.queueMaxCapacity;
+                if (ShopManager.IsActive(BuffType.BiggerQueue))
+                    capacity += config.bonusQueueSlots;
+
+                return Mathf.Min(capacity, slots.Length);
+            }
+        }
 
         // So vale no host, que e quem controla a ordem
         public bool HasRoom => patients.Count < Capacity;
