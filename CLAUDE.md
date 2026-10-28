@@ -51,7 +51,9 @@ Build final: WebGL publicada no itch.io. Repositório: GitHub `Developerro/BrosX
 - Script novo: crie só o `.cs`. O Unity gera o `.meta` sozinho.
 - Depois de editar scripts, confira se compilou (console do Unity via MCP, quando disponível).
 - Teste de multiplayer: Editor principal como host e um clone do ParrelSync como cliente.
-- Layers: Player (7), Interactable (8), Obstacle (9). Ordenação por altura: Transparency Sort Mode = Custom Axis (0, 1, 0).
+- Layers: Interactable (6), Player (7), Obstacle (8). Ordenação por altura: Transparency Sort Mode = Custom Axis (0, 1, 0).
+- Obstáculos de cenário: prefabs em `Prefabs/Cenario/Complementos` (layer Obstacle, colisor só na base), colocados nos losangos livres das rotas de fuga, dentro de `Scenario/Objects`.
+- A pasta `inputs/` na raiz (fora do git) é onde eu deixo conteúdo para importar; o que for usado vai para `Assets/_Project/Art/`.
 - Cenas: `Assets/_Project/Scenes/01_Lobby` e `02_Game`. Prefabs de rede em `Assets/_Project/Resources/` (`Player`, `Patient`).
 
 ## Pendências conhecidas

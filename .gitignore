@@ -39,3 +39,5 @@ crashlytics-build.properties
 # Sistema
 .DS_Store
 Thumbs.db
+# Pasta de entrada de conteudo (nao sobe)
+inputs/
