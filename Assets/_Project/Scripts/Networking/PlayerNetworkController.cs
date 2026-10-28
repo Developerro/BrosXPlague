@@ -17,11 +17,18 @@ namespace Plague.Networking
 
         public PlayerRole Role { get; private set; }
 
+        // O PUN preenche o InstantiationData antes de ativar o objeto
+        private void Awake()
+        {
+            // Papel enviado no spawn; sem ele, o que o dono escolheu no lobby
+            object[] data = photonView.InstantiationData;
+            Role = data != null && data.Length > 0
+                ? (PlayerRole)(int)data[0]
+                : PlayerRoleProperty.GetOrFallback(photonView.Owner);
+        }
+
         private void Start()
         {
-            // Papel que o dono deste boneco escolheu no lobby
-            Role = PlayerRoleProperty.GetOrFallback(photonView.Owner);
-
             ApplyRoleVisual();
 
             if (photonView.IsMine)
@@ -62,8 +69,19 @@ namespace Plague.Networking
             if (isCarrier && TryGetComponent(out PlayerMotor motor))
                 motor.UsesCart = true;
 
-            // Carroca desta maquina, pra checar se esta vazia
-            CartCargo.Local = isCarrier && cart != null ? cart.GetComponent<CartCargo>() : null;
+            // Carroca desta maquina, pra checar se esta vazia (no offline os dois sao locais)
+            if (isCarrier && cart != null)
+                CartCargo.Local = cart.GetComponent<CartCargo>();
+        }
+
+        // Teste offline: so o boneco controlado le teclado e procura interacao
+        public void SetControlled(bool controlled)
+        {
+            if (TryGetComponent(out PlayerInputReader input))
+                input.enabled = controlled;
+
+            if (TryGetComponent(out InteractionDetector detector))
+                detector.enabled = controlled;
         }
 
         // O corpo remoto e movido pela rede, nao por input nem por fisica local

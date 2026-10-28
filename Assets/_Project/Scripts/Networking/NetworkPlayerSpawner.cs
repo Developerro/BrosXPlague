@@ -18,14 +18,29 @@ namespace Plague.Networking
                 return;
             }
 
+            // Teste offline: nascem os dois papeis
+            if (PhotonNetwork.OfflineMode)
+            {
+                Spawn(PlayerRole.Examiner);
+                Spawn(PlayerRole.Carrier);
+                return;
+            }
+
             // Nasce no ponto do papel escolhido no lobby
-            PlayerRole role = PlayerRoleProperty.GetOrFallback(PhotonNetwork.LocalPlayer);
+            Spawn(PlayerRoleProperty.GetOrFallback(PhotonNetwork.LocalPlayer));
+        }
+
+        // O papel vai junto no spawn, o PlayerNetworkController le de la
+        private void Spawn(PlayerRole role)
+        {
             Transform spawnPoint = role == PlayerRole.Examiner ? examinerSpawnPoint : carrierSpawnPoint;
 
             PhotonNetwork.Instantiate(
                 playerPrefabName,
                 spawnPoint.position,
-                Quaternion.identity
+                Quaternion.identity,
+                0,
+                new object[] { (int)role }
             );
         }
     }

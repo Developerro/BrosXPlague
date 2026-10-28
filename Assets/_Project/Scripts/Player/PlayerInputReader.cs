@@ -37,6 +37,12 @@ namespace Plague.Player
                 motor.SetMoveInput(Vector2.zero);
         }
 
+        // Desligado (ex: trocou de boneco no teste offline): para de andar
+        private void OnDisable()
+        {
+            motor.SetMoveInput(Vector2.zero);
+        }
+
         private void Update()
         {
             if (!CanPlay)
