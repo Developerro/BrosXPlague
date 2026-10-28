@@ -1,6 +1,7 @@
 using Photon.Pun;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Plague.Core;
 using Plague.Gameplay;
@@ -53,7 +54,10 @@ namespace Plague.UI
             if (!PhotonNetwork.IsMasterClient) return;
 
             returnButton.interactable = false;
-            PhotonNetwork.LoadLevel(lobbySceneName);
+
+            // Teste offline: nao tem lobby, recomeca a mesma cena
+            string scene = PhotonNetwork.OfflineMode ? SceneManager.GetActiveScene().name : lobbySceneName;
+            PhotonNetwork.LoadLevel(scene);
         }
     }
 }

@@ -99,6 +99,19 @@ namespace Plague.Gameplay
             openPending = true;
         }
 
+        // Debug: abre a loja assim que ninguem estiver examinando
+        public void ForceOpen()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+            openPending = true;
+        }
+
+        // Debug: comecar com pontos nao abre a loja dos marcos ja passados
+        public void SkipMilestonesUpTo(int score)
+        {
+            lastMilestone = Mathf.Max(lastMilestone, score / config.shopIntervalScore);
+        }
+
         // Espera a partida estar rodando e ninguem no meio de um exame
         private void Update()
         {

@@ -15,6 +15,9 @@ namespace Plague.Gameplay
         public int Lives { get; private set; }
         public int Coins { get; private set; }
 
+        // Debug: errar nao tira vida (so vale no host, que decide)
+        public bool InfiniteLives { get; set; }
+
         // Maximo de vidas: sobe com o buff Vida extra
         public int LivesCap => config.livesCap + (ShopManager.IsActive(BuffType.ExtraMaxLife) ? config.extraMaxLives : 0);
 
@@ -69,8 +72,15 @@ namespace Plague.Gameplay
         // So o host chama
         public void RegisterMistake(int livesLost)
         {
-            if (!PhotonNetwork.IsMasterClient) return;
+            if (!PhotonNetwork.IsMasterClient || InfiniteLives) return;
             SendScore(Score, Mathf.Max(0, Lives - livesLost), Coins);
+        }
+
+        // Debug, so o host: define os valores de uma vez
+        public void DebugSetValues(int score, int lives, int coins)
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+            SendScore(score, Mathf.Clamp(lives, 1, LivesCap), coins);
         }
 
         // So o host chama: desconta se tiver moeda suficiente

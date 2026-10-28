@@ -113,6 +113,23 @@ namespace Plague.Patients
                 patient.StartFlee();
         }
 
+        // ---------- Debug (so o host) ----------
+
+        public void ForceSpawn()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+            SpawnPatient();
+        }
+
+        public void ForcePanic()
+        {
+            if (!PhotonNetwork.IsMasterClient) return;
+
+            Patient patient = PickPanicCandidate();
+            if (patient != null)
+                patient.StartFlee();
+        }
+
         // Qualquer um da fila, menos quem esta no meio do QTE
         private Patient PickPanicCandidate()
         {
