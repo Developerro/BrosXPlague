@@ -68,7 +68,7 @@ namespace Plague.Player
                 attack.TryAttack();
         }
 
-        // Tem algo perto: interage. Nada perto e carroca cheia: larga o paciente
+        // Tem algo perto: interage. Nada perto e alguem na carroca: larga o ultimo que subiu
         private void HandleInteract()
         {
             if (detector != null && detector.CurrentTarget != null)
@@ -78,7 +78,7 @@ namespace Plague.Player
             }
 
             if (CartCargo.Local != null && CartCargo.Local.HasPatient)
-                CartCargo.Local.CurrentPatient.RequestDrop();
+                CartCargo.Local.Last.RequestDrop();
         }
     }
 }

@@ -25,7 +25,7 @@ Build final: WebGL publicada no itch.io. Repositório: GitHub `Developerro/BrosX
 
 ## Rede (PUN 2): regras que não podem quebrar
 
-- O host (MasterClient) é a autoridade de tudo que é da partida: spawn, fila, diagnóstico, fuga, pontos, vidas, moedas, loja.
+- O host (MasterClient) é a autoridade de tudo que é da partida: spawn, fila, diagnóstico, fuga, pontos, vidas, escolha de buff.
 - Padrão de ação: o cliente pede com `RpcRequestX` para `RpcTarget.MasterClient`, o host valida e avisa todos com `RpcX` para `RpcTarget.All`.
 - Pacientes são room objects (`PhotonNetwork.InstantiateRoomObject`) e só o host move eles. A posição sincroniza pelo `PhotonTransformView`.
 - O que as duas máquinas precisam calcular igual (ex.: `Difficulty`) deriva de estado já sincronizado (ex.: `MatchScore`), sem RPC extra.
@@ -38,11 +38,11 @@ Build final: WebGL publicada no itch.io. Repositório: GitHub `Developerro/BrosX
 - `Patients/Patient`: o paciente inteiro (fila, exame, carroça, largar, devolver, entrega, fuga, tapa). Tem o registro `Patient.All` e `CountInState`.
 - `Patients/PatientQueue`, `Patients/WaitingArea`, `Patients/QueueReturnZone`: fila (spawn e surto), área de espera, área de devolver.
 - `Gameplay/DeliveryZone` (`ResolveArrival` pontua tanto carroça quanto fugitivo), `Gameplay/FleeRoute` (linhas de waypoints, só vizinhos).
-- `Gameplay/MatchScore` (pontos, vidas, moedas, fim de jogo), `Gameplay/Difficulty` (sobe com a pontuação), `Gameplay/ShopManager` (loja, votos, `ShopManager.IsActive(buff)`).
-- `Player/PlayerInputReader` (WASD, E interage/larga, Espaço bate), `Player/PlayerMotor`, `Player/ExaminerAttack`, `Player/CartCargo`, `Player/CartVisual`.
+- `Gameplay/MatchScore` (pontos, vidas, fim de jogo), `Gameplay/Difficulty` (sobe com a pontuação), `Gameplay/ShopManager` (escolha de buff roguelike: abre a cada `shopIntervalScore`, buff de graça por voto, empilha até o limite do `GameConfig`; `ShopManager.Stacks(buff)` e `IsActive(buff)`).
+- `Player/PlayerInputReader` (WASD, E interage/larga, Espaço bate), `Player/PlayerMotor`, `Player/ExaminerAttack`, `Player/CartCargo` (lista de pacientes, lugares extras com o buff), `Player/CartVisual`, `Player/CartRunOver` (buff Carroça atropela).
 - `UI/ExamQTE` (3 acertos, `BlocksInput`, `Cancel`), `UI/ScoreHUD`, `UI/GameOverUI`, `UI/ShopUI`, `UI/LobbyUI`.
 - `Networking/ConnectionManager`, `Networking/PlayerRoleProperty`, `Networking/NetworkPlayerSpawner`, `Networking/PlayerNetworkController`.
-- `Utils/DebugShortcuts`: F1 finge entrega certa, F2 finge erro (só no Editor, só no host).
+- `Utils/DebugShortcuts`: Play direto na `02_Game` cria sala offline com os dois papéis (Tab troca). F1 entrega certa, F2 erro, F3 spawna, F4 surto, F5 abre escolha de buff, F6/F7 velocidade, F8 vidas infinitas, F12 painel. Só no Editor e em build de desenvolvimento.
 
 ## Unity
 
@@ -57,6 +57,6 @@ Build final: WebGL publicada no itch.io. Repositório: GitHub `Developerro/BrosX
 ## Pendências conhecidas
 
 - Paciente sentado na carroça usa `sortingOrder = -1` e aparece atrás das árvores. A correção planejada é tirar o -1 e deixar a ordenação por altura resolver.
-- Buffs ainda não implementados: Duas pessoas na carroça e Carroça atropela (as regras do atropelar ainda precisam ser decididas comigo).
-- Pegar fugitivo correndo com a carroça: decisão pendente. Hoje o Carregador só pega fugitivo tonto.
+- Pegar fugitivo correndo com a carroça: decisão pendente. Hoje o Carregador só pega fugitivo tonto (o buff Carroça atropela deixa ele tonto).
+- Fila (8 lugares) e espera (6 lugares) na cena limitam as pilhas de Fila maior e Espera maior; para mais pilhas, adicionar pontos na cena.
 - NPC7 e NPC8 ainda precisam de arte nova.

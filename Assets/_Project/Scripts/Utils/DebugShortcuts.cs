@@ -28,7 +28,6 @@ namespace Plague.Utils
         [Header("Start values (-1 = padrao do jogo)")]
         [SerializeField] private int startScore = -1;
         [SerializeField] private int startLives = -1;
-        [SerializeField] private int startCoins = -1;
 
         [Header("Cheats")]
         [SerializeField] private bool infiniteLives;
@@ -96,7 +95,7 @@ namespace Plague.Utils
         private void ApplyStartValues()
         {
             startValuesApplied = true;
-            if (startScore < 0 && startLives < 0 && startCoins < 0) return;
+            if (startScore < 0 && startLives < 0) return;
 
             MatchScore score = MatchScore.Instance;
             int newScore = startScore >= 0 ? startScore : score.Score;
@@ -105,11 +104,7 @@ namespace Plague.Utils
             if (ShopManager.Instance != null)
                 ShopManager.Instance.SkipMilestonesUpTo(newScore);
 
-            score.DebugSetValues(
-                newScore,
-                startLives >= 0 ? startLives : score.Lives,
-                startCoins >= 0 ? startCoins : score.Coins
-            );
+            score.DebugSetValues(newScore, startLives >= 0 ? startLives : score.Lives);
         }
 
         // ---------- Velocidade ----------
@@ -198,7 +193,7 @@ namespace Plague.Utils
             if (MatchScore.Instance != null)
             {
                 string lives = infiniteLives ? "<color=cyan>infinitas</color>" : MatchScore.Instance.Lives.ToString();
-                text += $"Pontos {MatchScore.Instance.Score}  Vidas {lives}  Moedas {MatchScore.Instance.Coins}\n";
+                text += $"Pontos {MatchScore.Instance.Score}  Vidas {lives}\n";
                 text += $"Dificuldade {Difficulty.Level * 100f:0}%  Velocidade {speeds[speedIndex]}x\n";
             }
 
@@ -211,7 +206,7 @@ namespace Plague.Utils
                 text += $"[{fakeMistakeKey}] finge erro (-1 vida)\n";
                 text += $"[{spawnPatientKey}] spawnar paciente\n";
                 text += $"[{panicKey}] paciente da fila surta\n";
-                text += $"[{openShopKey}] abrir loja\n";
+                text += $"[{openShopKey}] abrir escolha de buff\n";
                 text += $"[{infiniteLivesKey}] vidas infinitas: {(infiniteLives ? "<color=cyan>LIGADO</color>" : "desligado")}\n";
             }
             text += $"[{slowerKey}/{fasterKey}] velocidade -/+\n";

@@ -16,16 +16,17 @@ namespace Plague.Patients
         public bool CanInteract(PlayerRole role)
         {
             if (role != PlayerRole.Carrier) return false;
-            if (CartCargo.Local == null || !CartCargo.Local.HasPatient) return false;
-            if (CartCargo.Local.CurrentPatient.Diagnosis != TagState.Unassessed) return false;
+            if (CartCargo.Local == null || CartCargo.Local.FirstUnassessed() == null) return false;
 
             return Patient.CountInState(PatientState.Queued) < PatientQueue.Instance.Capacity;
         }
 
         public void Interact(GameObject interactor)
         {
-            if (CartCargo.Local == null || !CartCargo.Local.HasPatient) return;
-            CartCargo.Local.CurrentPatient.RequestReturnToQueue();
+            // Com mais de um na carroca, devolve o primeiro nao examinado
+            Patient patient = CartCargo.Local != null ? CartCargo.Local.FirstUnassessed() : null;
+            if (patient != null)
+                patient.RequestReturnToQueue();
         }
     }
 }

@@ -21,13 +21,13 @@ namespace Plague.Patients
             {
                 if (config == null) return spots.Length;
 
-                int capacity = config.waitingAreaCapacity;
-                if (ShopManager.IsActive(BuffType.BiggerWaiting))
-                    capacity += config.bonusWaitingSpots;
-
+                int capacity = config.waitingAreaCapacity + config.bonusWaitingSpots * ShopManager.Stacks(BuffType.BiggerWaiting);
                 return Mathf.Min(capacity, spots.Length);
             }
         }
+
+        // Lugares que existem na cena (o buff nao passa disso)
+        public int SlotCount => spots.Length;
 
         // Vale nas duas maquinas: conta pelo estado sincronizado dos pacientes
         public bool HasRoom => Patient.CountInState(PatientState.Waiting) < Capacity;

@@ -53,8 +53,13 @@ namespace Plague.Player
         {
             if (UsesCart) return config.cartSpeed;
 
-            bool isFast = ShopManager.IsActive(BuffType.ExaminerSpeed);
-            return isFast ? config.playerSpeed * config.examinerSpeedMultiplier : config.playerSpeed;
+            return config.playerSpeed * StackedMultiplier(config.examinerSpeedMultiplier, BuffType.ExaminerSpeed);
+        }
+
+        // Cada pilha soma o bonus: 1.3 vira 1.3, 1.6, 1.9...
+        private static float StackedMultiplier(float multiplier, BuffType buff)
+        {
+            return 1f + (multiplier - 1f) * ShopManager.Stacks(buff);
         }
 
         // Carroca: acelera devagar e freia mais devagar ainda; o buff melhora os dois
@@ -65,7 +70,7 @@ namespace Plague.Player
             bool hasInput = moveInput.sqrMagnitude > 0.01f;
             float value = hasInput ? config.cartAcceleration : config.cartDeceleration;
 
-            return ShopManager.IsActive(BuffType.StableCart) ? value * config.stableCartMultiplier : value;
+            return value * StackedMultiplier(config.stableCartMultiplier, BuffType.StableCart);
         }
     }
 }

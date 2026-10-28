@@ -62,14 +62,25 @@ namespace Plague.Core
         public int livesLostHealthyInQuarantine = 1; // saudavel na Quarentena
 
         [Header("Shop")]
-        public int coinsPerCorrectDelivery = 10;
-        public int shopIntervalScore = 750; // a loja abre a cada X pontos
+        public int shopIntervalScore = 750; // a escolha de buff abre a cada X pontos
 
-        [Header("Buffs")]
-        public float stableCartMultiplier = 2f; // Carroca firme: acelera e freia X vezes mais
-        public float examinerSpeedMultiplier = 1.3f; // Examinador veloz: +30%
+        [Header("Buffs (valor por pilha)")]
+        public float stableCartMultiplier = 2f; // Carroca firme: 2 = +100% de aceleracao por pilha
+        public float examinerSpeedMultiplier = 1.3f; // Examinador veloz: 1.3 = +30% por pilha
         public int bonusQueueSlots = 2; // Fila maior
         public int bonusWaitingSpots = 2; // Espera maior
         public int extraMaxLives = 1; // Vida extra
+        public int extraCartSeats = 1; // Duas pessoas na carroca
+        public float runOverMinSpeed = 2f; // Carroca atropela: velocidade minima
+        public float runOverRadius = 0.6f; // Carroca atropela: alcance a partir da carroca
+        public float runOverCooldown = 0.5f; // Carroca atropela: espera entre um atropelo e outro
+
+        [Header("Buffs (limite de pilhas)")]
+        public int stableCartMaxStacks = 3;
+        public int examinerSpeedMaxStacks = 3;
+        public int biggerQueueMaxStacks = 3; // tambem para quando acabam os lugares da cena
+        public int biggerWaitingMaxStacks = 3; // tambem para quando acabam os lugares da cena
+        public int extraLifeMaxStacks = 3;
+        public int doubleCartMaxStacks = 2;
     }
 }

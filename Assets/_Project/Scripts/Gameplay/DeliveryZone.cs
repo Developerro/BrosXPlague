@@ -24,8 +24,14 @@ namespace Plague.Gameplay
             if (!other.TryGetComponent(out CartCargo cargo)) return;
             if (cargo != CartCargo.Local || !cargo.HasPatient) return;
 
-            int patientViewId = cargo.CurrentPatient.photonView.ViewID;
-            photonView.RPC(nameof(RpcRequestDelivery), RpcTarget.MasterClient, patientViewId);
+            // Copia antes: a lista muda quando cada um desce
+            int[] patientViewIds = new int[cargo.Count];
+            for (int i = 0; i < patientViewIds.Length; i++)
+                patientViewIds[i] = cargo.Patients[i].photonView.ViewID;
+
+            // Cada paciente e pontuado separado
+            for (int i = 0; i < patientViewIds.Length; i++)
+                photonView.RPC(nameof(RpcRequestDelivery), RpcTarget.MasterClient, patientViewIds[i]);
         }
 
         [PunRPC]

@@ -12,15 +12,13 @@ namespace Plague.UI
         public Button button;
         public TMP_Text title;
         public TMP_Text description;
-        public TMP_Text price;
         public TMP_Text votes;
     }
 
-    // Menu da loja: mostra as ofertas e os votos dos dois
+    // Menu da escolha de buff: mostra as ofertas, as pilhas e os votos dos dois
     public class ShopUI : MonoBehaviour
     {
         [SerializeField] private GameObject panel;
-        [SerializeField] private TMP_Text coinsText;
         [SerializeField] private ShopOfferView[] offerViews;
         [SerializeField] private Button skipButton;
         [SerializeField] private TMP_Text skipVotesText;
@@ -63,11 +61,11 @@ namespace Plague.UI
             panel.SetActive(false);
         }
 
-        // Redesenha ofertas, precos e quem votou em que
+        // Redesenha ofertas, pilhas e quem votou em que
         private void Refresh()
         {
-            BuffOffer[] offers = ShopManager.Instance.CurrentOffers;
-            coinsText.text = $"Moedas: {MatchScore.Instance.Coins}";
+            ShopManager shop = ShopManager.Instance;
+            BuffOffer[] offers = shop.CurrentOffers;
 
             for (int i = 0; i < offerViews.Length; i++)
             {
@@ -78,10 +76,13 @@ namespace Plague.UI
                 if (!hasOffer) continue;
 
                 BuffOffer offer = offers[i];
-                view.title.text = offer.title;
+
+                // So mostra a pilha em quem empilha: "Fila maior (1/3)"
+                int max = shop.MaxStacks(offer.type);
+                view.title.text = max > 1
+                    ? $"{offer.title} ({ShopManager.Stacks(offer.type) + 1}/{max})"
+                    : offer.title;
                 view.description.text = offer.description;
-                view.price.text = $"{offer.price} moedas";
-                view.button.interactable = MatchScore.Instance.Coins >= offer.price;
                 view.votes.text = VotesFor(i);
             }
 

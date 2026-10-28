@@ -147,8 +147,7 @@ namespace Plague.Patients
             if (CartCargo.Local == null) return false;
 
             // Com alguem devolvivel na carroca, a fila e pra devolver, nao pra trocar
-            bool holdingReturnable = CartCargo.Local.HasPatient
-                && CartCargo.Local.CurrentPatient.Diagnosis == TagState.Unassessed;
+            bool holdingReturnable = CartCargo.Local.FirstUnassessed() != null;
 
             // Carregador: quem espera, largado, fugitivo tonto (fora de exame), ou o primeiro da fila
             return State == PatientState.Waiting
@@ -283,12 +282,10 @@ namespace Plague.Patients
             CartCargo cargo = FindCargo(carrierViewId);
             if (cargo == null) return;
 
-            // Carroca cheia: larga quem esta nela e pega este
-            if (cargo.HasPatient)
-            {
-                if (cargo.CurrentPatient == this) return;
-                cargo.CurrentPatient.DropFromCart();
-            }
+            // Carroca cheia: larga o ultimo que subiu e pega este
+            if (cargo.Contains(this)) return;
+            if (cargo.IsFull)
+                cargo.Last.DropFromCart();
 
             if (fromQueue)
                 PatientQueue.Instance.RemovePatient(this);
@@ -313,7 +310,7 @@ namespace Plague.Patients
 
             carrierCargo = FindCargo(carrierViewId);
             if (carrierCargo != null)
-                carrierCargo.SetPatient(this);
+                carrierCargo.Add(this);
 
             // Desenha atras da carroca, como se estivesse sentado dentro
             spriteRenderer.sortingOrder = CarriedSortingOrder;
@@ -329,7 +326,7 @@ namespace Plague.Patients
         private void ReleaseFromCart()
         {
             if (carrierCargo != null)
-                carrierCargo.ClearPatient();
+                carrierCargo.Remove(this);
 
             carrierCargo = null;
             spriteRenderer.sortingOrder = defaultSortingOrder;

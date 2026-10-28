@@ -69,6 +69,10 @@ namespace Plague.Networking
             if (isCarrier && TryGetComponent(out PlayerMotor motor))
                 motor.UsesCart = true;
 
+            // Atropelar so roda no Carregador desta maquina
+            if (TryGetComponent(out CartRunOver runOver))
+                runOver.enabled = isCarrier;
+
             // Carroca desta maquina, pra checar se esta vazia (no offline os dois sao locais)
             if (isCarrier && cart != null)
                 CartCargo.Local = cart.GetComponent<CartCargo>();
@@ -97,6 +101,9 @@ namespace Plague.Networking
 
             if (TryGetComponent(out InteractionDetector detector))
                 detector.enabled = false;
+
+            if (TryGetComponent(out CartRunOver runOver))
+                runOver.enabled = false;
 
             if (TryGetComponent(out Rigidbody2D body))
                 body.bodyType = RigidbodyType2D.Kinematic;

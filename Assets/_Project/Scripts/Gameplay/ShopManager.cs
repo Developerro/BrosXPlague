@@ -12,10 +12,9 @@ namespace Plague.Gameplay
         public BuffType type;
         public string title;
         [TextArea] public string description;
-        public int price;
     }
 
-    // Loja de buffs: abre a cada X pontos, pausa o jogo e os dois votam
+    // Escolha de buff: abre a cada X pontos, pausa o jogo, os dois votam e o buff sai de graca
     [RequireComponent(typeof(PhotonView))]
     public class ShopManager : MonoBehaviourPun
     {
@@ -28,12 +27,14 @@ namespace Plague.Gameplay
         [SerializeField]
         private BuffOffer[] catalog =
         {
-            new BuffOffer { type = BuffType.StableCart, title = "Carroça firme", description = "A carroça acelera e freia o dobro de rápido.", price = 40 },
-            new BuffOffer { type = BuffType.BiggerQueue, title = "Fila maior", description = "+2 lugares na fila.", price = 30 },
-            new BuffOffer { type = BuffType.BiggerWaiting, title = "Espera maior", description = "+2 lugares na área de espera.", price = 30 },
-            new BuffOffer { type = BuffType.PermanentStun, title = "Tontura eterna", description = "Quem leva o tapa só acorda quando for pego.", price = 60 },
-            new BuffOffer { type = BuffType.ExtraMaxLife, title = "Vida extra", description = "+1 no máximo de vidas, e já ganha essa vida.", price = 50 },
-            new BuffOffer { type = BuffType.ExaminerSpeed, title = "Examinador veloz", description = "O Examinador corre 30% mais rápido.", price = 40 }
+            new BuffOffer { type = BuffType.StableCart, title = "Carroça firme", description = "A carroça acelera e freia mais rápido." },
+            new BuffOffer { type = BuffType.BiggerQueue, title = "Fila maior", description = "+2 lugares na fila." },
+            new BuffOffer { type = BuffType.BiggerWaiting, title = "Espera maior", description = "+2 lugares na área de espera." },
+            new BuffOffer { type = BuffType.PermanentStun, title = "Tontura eterna", description = "Quem fica tonto só acorda quando for pego." },
+            new BuffOffer { type = BuffType.ExtraMaxLife, title = "Vida extra", description = "+1 no máximo de vidas, e já ganha essa vida." },
+            new BuffOffer { type = BuffType.ExaminerSpeed, title = "Examinador veloz", description = "O Examinador corre 30% mais rápido." },
+            new BuffOffer { type = BuffType.DoubleCart, title = "Duas pessoas na carroça", description = "+1 lugar na carroça." },
+            new BuffOffer { type = BuffType.CartRunOver, title = "Carroça atropela", description = "A carroça em velocidade deixa o fugitivo tonto." }
         };
 
         public event System.Action OnShopOpened;
@@ -44,7 +45,7 @@ namespace Plague.Gameplay
         public bool IsOpen { get; private set; }
         public BuffOffer[] CurrentOffers { get; private set; } = new BuffOffer[0];
 
-        private readonly HashSet<BuffType> owned = new HashSet<BuffType>();
+        private readonly Dictionary<BuffType, int> stacks = new Dictionary<BuffType, int>(); // buff -> quantas vezes pegou
         private readonly Dictionary<int, int> votes = new Dictionary<int, int>(); // jogador -> escolha
         private GameConfig config;
         private int lastMilestone;
@@ -78,10 +79,39 @@ namespace Plague.Gameplay
             Time.timeScale = 1f;
         }
 
-        // Atalho pros efeitos: a dupla ja comprou esse buff?
-        public static bool IsActive(BuffType type) => Instance != null && Instance.owned.Contains(type);
+        // Atalho pros efeitos: quantas vezes a dupla pegou esse buff
+        public static int Stacks(BuffType type) => Instance != null && Instance.stacks.TryGetValue(type, out int count) ? count : 0;
 
-        public bool HasBuff(BuffType type) => owned.Contains(type);
+        public static bool IsActive(BuffType type) => Stacks(type) > 0;
+
+        // Limite de pilhas: os de liga/desliga so uma vez
+        public int MaxStacks(BuffType type)
+        {
+            switch (type)
+            {
+                case BuffType.StableCart: return config.stableCartMaxStacks;
+                case BuffType.BiggerQueue: return config.biggerQueueMaxStacks;
+                case BuffType.BiggerWaiting: return config.biggerWaitingMaxStacks;
+                case BuffType.ExtraMaxLife: return config.extraLifeMaxStacks;
+                case BuffType.ExaminerSpeed: return config.examinerSpeedMaxStacks;
+                case BuffType.DoubleCart: return config.doubleCartMaxStacks;
+                default: return 1;
+            }
+        }
+
+        // Pode aparecer no sorteio: nao chegou no limite e, na fila e espera, ainda tem lugar na cena
+        private bool CanOffer(BuffType type)
+        {
+            if (Stacks(type) >= MaxStacks(type)) return false;
+
+            if (type == BuffType.BiggerQueue)
+                return PatientQueue.Instance != null && PatientQueue.Instance.Capacity < PatientQueue.Instance.SlotCount;
+
+            if (type == BuffType.BiggerWaiting)
+                return WaitingArea.Instance != null && WaitingArea.Instance.Capacity < WaitingArea.Instance.SlotCount;
+
+            return true;
+        }
 
         public int GetVote(int actorNumber) => votes.TryGetValue(actorNumber, out int choice) ? choice : NoVote;
 
@@ -133,17 +163,17 @@ namespace Plague.Gameplay
             return false;
         }
 
-        // Sorteia ate 3 buffs que ainda nao foram comprados
+        // Sorteia ate 3 buffs que ainda podem empilhar
         private void OpenShop()
         {
             List<int> available = new List<int>();
             for (int i = 0; i < catalog.Length; i++)
             {
-                if (!owned.Contains(catalog[i].type))
+                if (CanOffer(catalog[i].type))
                     available.Add(i);
             }
 
-            // Tudo comprado: a loja nao abre mais
+            // Tudo no limite: a escolha nao abre mais
             if (available.Count == 0) return;
 
             int count = Mathf.Min(3, available.Count);
@@ -195,7 +225,7 @@ namespace Plague.Gameplay
                 TryResolve();
         }
 
-        // Host: os dois votaram no mesmo? compra ou pula
+        // Host: os dois votaram no mesmo? pega ou pula
         private void TryResolve()
         {
             if (votes.Count < PhotonNetwork.CurrentRoom.PlayerCount) return;
@@ -216,8 +246,6 @@ namespace Plague.Gameplay
             }
 
             BuffOffer offer = CurrentOffers[agreed];
-            if (!MatchScore.Instance.TrySpendCoins(offer.price)) return;
-
             photonView.RPC(nameof(RpcBuy), RpcTarget.All, (int)offer.type);
             photonView.RPC(nameof(RpcCloseShop), RpcTarget.All);
         }
@@ -226,9 +254,9 @@ namespace Plague.Gameplay
         private void RpcBuy(int type)
         {
             BuffType buff = (BuffType)type;
-            owned.Add(buff);
+            stacks[buff] = Stacks(buff) + 1;
 
-            Debug.Log($"[Shop] Comprado: {buff}");
+            Debug.Log($"[Shop] Pegou: {buff} ({stacks[buff]})");
             OnBuffBought?.Invoke(buff);
         }
 

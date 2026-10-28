@@ -25,13 +25,13 @@ namespace Plague.Patients
         {
             get
             {
-                int capacity = config.queueMaxCapacity;
-                if (ShopManager.IsActive(BuffType.BiggerQueue))
-                    capacity += config.bonusQueueSlots;
-
+                int capacity = config.queueMaxCapacity + config.bonusQueueSlots * ShopManager.Stacks(BuffType.BiggerQueue);
                 return Mathf.Min(capacity, slots.Length);
             }
         }
+
+        // Lugares que existem na cena (o buff nao passa disso)
+        public int SlotCount => slots.Length;
 
         // So vale no host, que e quem controla a ordem
         public bool HasRoom => patients.Count < Capacity;
