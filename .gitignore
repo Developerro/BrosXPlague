@@ -23,6 +23,7 @@
 *.userprefs
 *.pidb
 *.pdb
+*.pdb.meta
 *.mdb
 *.opendb
 *.VC.db
