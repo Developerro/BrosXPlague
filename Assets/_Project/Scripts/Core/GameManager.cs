@@ -33,11 +33,11 @@ namespace Plague.Core
             OnStateChanged?.Invoke(newState);
         }
 
-        // Provisorio: comeca o jogo direto ao dar play.
-        // Na Etapa 2 quem chama isso e o host.
+        // Comeca direto, a nao ser que a intro ja tenha segurado a partida (Preparing)
         private void Start()
         {
-            SetState(GameState.Running);
+            if (State == GameState.Lobby)
+                SetState(GameState.Running);
         }
     }
 }

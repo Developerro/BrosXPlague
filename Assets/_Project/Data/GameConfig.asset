@@ -12,6 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 73280f0c658cdfe46ac352d963f65b81, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::Plague.Core.GameConfig
+  introBoatDuration: 7
+  introZoomDuration: 1.5
+  introCloseUpSize: 4.5
+  introDockOvershoot: 0.3
+  boatBobAmplitude: 0.07
+  boatBobPeriod: 2.2
+  boatWakeMinSpeed: 0.3
   playerSpeed: 4
   playerAcceleration: 30
   cartSpeed: 3.5
@@ -20,10 +27,10 @@ MonoBehaviour:
   interactionRadius: 0.8
   queueMaxCapacity: 6
   firstSpawnDelay: 3
-  patientSpawnInterval: 6
   patientMoveSpeed: 1.5
   infectionChance: 0.5
-  fleeSpeed: 3
+  waitingAreaCapacity: 4
+  panicCheckInterval: 10
   attackRadius: 1.2
   attackCooldown: 0.6
   stunDuration: 6
@@ -32,9 +39,34 @@ MonoBehaviour:
   qteRequiredHits: 3
   qteSpeedUpPerHit: 0.3
   qteFailHoldDuration: 1.5
+  difficultyStartScore: 525
+  difficultyMaxScore: 2250
+  spawnIntervalStart: 12
+  spawnIntervalEnd: 2.5
+  fleeSpeedStart: 1.8
+  fleeSpeedEnd: 3
+  panicChanceStart: 0.05
+  panicChanceEnd: 0.25
+  qteMaxDifficultyBonus: 0.3
   maxLives: 5
   livesCap: 5
   pointsPerCorrectDelivery: 75
   pointsPerBonusLife: 750
   livesLostInfectedInCity: 2
   livesLostHealthyInQuarantine: 1
+  shopIntervalScore: 750
+  stableCartMultiplier: 2
+  examinerSpeedMultiplier: 1.3
+  bonusQueueSlots: 2
+  bonusWaitingSpots: 2
+  extraMaxLives: 1
+  extraCartSeats: 1
+  runOverMinSpeed: 2
+  runOverRadius: 0.6
+  runOverCooldown: 0.5
+  stableCartMaxStacks: 3
+  examinerSpeedMaxStacks: 3
+  biggerQueueMaxStacks: 3
+  biggerWaitingMaxStacks: 3
+  extraLifeMaxStacks: 3
+  doubleCartMaxStacks: 2

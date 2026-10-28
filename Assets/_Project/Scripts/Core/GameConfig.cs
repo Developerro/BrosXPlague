@@ -6,6 +6,15 @@ namespace Plague.Core
     [CreateAssetMenu(fileName = "GameConfig", menuName = "Plague/Game Config")]
     public class GameConfig : ScriptableObject
     {
+        [Header("Intro")]
+        public float introBoatDuration = 7f; // barco navegando ate atracar, com close
+        public float introZoomDuration = 1.5f; // camera afastando ate a visao do jogo
+        public float introCloseUpSize = 4.5f; // zoom do close (orthographic size)
+        public float introDockOvershoot = 0.3f; // tranco ao atracar: quanto passa do ponto (unidades), 0 = para seco
+        public float boatBobAmplitude = 0.07f; // balanco do barco na agua (unidades)
+        public float boatBobPeriod = 2.2f; // segundos pra subir e descer uma vez
+        public float boatWakeMinSpeed = 0.3f; // abaixo disso nao solta esteira nem espuma
+
         [Header("Movement")]
         public float playerSpeed = 4f;
         public float playerAcceleration = 30f;
