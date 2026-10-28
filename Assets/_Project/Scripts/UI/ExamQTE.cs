@@ -6,18 +6,24 @@ using Plague.Core;
 namespace Plague.UI
 {
     // Minigame do exame: acertar a faixa com Espaco, varias vezes seguidas
+    // Acertar o meio (faixa certeira) completa na hora
     public class ExamQTE : MonoBehaviour
     {
         public static ExamQTE Instance { get; private set; }
 
         [SerializeField] private GameObject panel;
         [SerializeField] private Image targetArc;
+        [SerializeField] private Image perfectArc; // faixa certeira, no meio da targetArc
         [SerializeField] private RectTransform needle;
 
         [Header("Progresso")]
         [SerializeField] private Image[] progressDots;
+        [SerializeField] private Image[] dotGlows; // brilho de cada bolinha, na mesma ordem
         [SerializeField] private Color dotOffColor = new Color(1f, 1f, 1f, 0.25f);
         [SerializeField] private Color dotOnColor = Color.white;
+        [SerializeField] private float glowMaxScale = 2.2f; // o brilho cresce ate isso enquanto some
+        [SerializeField, Range(0f, 1f)] private float glowStrength = 0.7f; // opacidade no comeco do brilho
+        [SerializeField] private float dotPopScale = 1.4f; // a bolinha estoura e volta
 
         [Header("Erro")]
         [SerializeField] private RectTransform shakeTarget;
@@ -37,6 +43,8 @@ namespace Plague.UI
         private float currentSpeed;
         private int hits;
         private float failTimer;
+        private float successTimer;
+        private float[] glowTimers;
         private int closedFrame = -1;
         private Vector2 shakeOrigin;
         private Color backgroundColor;
@@ -52,6 +60,7 @@ namespace Plague.UI
 
             shakeOrigin = shakeTarget.anchoredPosition;
             backgroundColor = background.color;
+            glowTimers = new float[progressDots.Length];
             panel.SetActive(false);
         }
 
@@ -67,9 +76,12 @@ namespace Plague.UI
             needleAngle = 0f;
             hits = 0;
             failTimer = 0f;
+            successTimer = 0f;
+            ResetGlows();
             currentSpeed = config.needleSpeed * speedMultiplier;
 
             targetArc.fillAmount = config.targetArcSize / 360f;
+            perfectArc.fillAmount = config.perfectArcSize / 360f;
             needle.localEulerAngles = Vector3.zero;
 
             PlaceArcAhead();
@@ -82,7 +94,7 @@ namespace Plague.UI
         // Fecha sem resultado (ex: o paciente acordou e voltou a correr)
         public void Cancel()
         {
-            if (!IsRunning || failTimer > 0f) return;
+            if (!IsRunning || failTimer > 0f || successTimer > 0f) return;
 
             onFinished = null;
             Close();
@@ -92,9 +104,17 @@ namespace Plague.UI
         {
             if (!IsRunning) return;
 
+            UpdateGlows();
+
             if (failTimer > 0f)
             {
                 UpdateFailFeedback();
+                return;
+            }
+
+            if (successTimer > 0f)
+            {
+                UpdateSuccessHold();
                 return;
             }
 
@@ -104,27 +124,98 @@ namespace Plague.UI
 
             if (!Input.GetKeyDown(KeyCode.Space)) return;
 
-            if (IsNeedleInsideArc())
+            if (IsNeedleInsidePerfect())
+                RegisterPerfect();
+            else if (IsNeedleInsideArc())
                 RegisterHit();
             else
                 Fail();
         }
 
-        // Acertou: acende uma bolinha, acelera e muda a faixa de lugar
+        // Certeiro: completa na hora e todas as bolinhas que faltavam brilham juntas
+        private void RegisterPerfect()
+        {
+            for (int i = hits; i < config.qteRequiredHits; i++)
+                Glow(i);
+
+            hits = config.qteRequiredHits;
+            RefreshDots();
+            Complete();
+        }
+
+        // Acertou: acende uma bolinha com brilho, acelera e muda a faixa de lugar
         private void RegisterHit()
         {
+            Glow(hits);
             hits++;
             RefreshDots();
 
             if (hits >= config.qteRequiredHits)
             {
-                SendResult(true);
-                Close();
+                Complete();
                 return;
             }
 
             currentSpeed *= 1f + config.qteSpeedUpPerHit;
             PlaceArcAhead();
+        }
+
+        // Resultado sai na hora; o painel fica aberto um instante pra ver o brilho
+        private void Complete()
+        {
+            SendResult(true);
+            successTimer = config.qteSuccessHoldDuration;
+        }
+
+        private void UpdateSuccessHold()
+        {
+            successTimer -= Time.deltaTime;
+            if (successTimer <= 0f)
+                Close();
+        }
+
+        // ---------- Brilho das bolinhas ----------
+
+        private void Glow(int index)
+        {
+            if (index < 0 || index >= glowTimers.Length) return;
+            glowTimers[index] = config.qteGlowDuration;
+        }
+
+        // Brilho cresce e some; a bolinha estoura e volta ao tamanho
+        private void UpdateGlows()
+        {
+            for (int i = 0; i < glowTimers.Length; i++)
+            {
+                if (glowTimers[i] <= 0f) continue;
+
+                glowTimers[i] = Mathf.Max(0f, glowTimers[i] - Time.deltaTime);
+                float t = 1f - glowTimers[i] / config.qteGlowDuration; // 0 no comeco, 1 no fim
+
+                SetGlow(i, (1f - t) * glowStrength, Mathf.Lerp(1f, glowMaxScale, t));
+                progressDots[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(dotPopScale, 1f, t);
+            }
+        }
+
+        private void ResetGlows()
+        {
+            for (int i = 0; i < glowTimers.Length; i++)
+            {
+                glowTimers[i] = 0f;
+                SetGlow(i, 0f, 1f);
+                progressDots[i].rectTransform.localScale = Vector3.one;
+            }
+        }
+
+        private void SetGlow(int index, float alpha, float scale)
+        {
+            if (dotGlows == null || index >= dotGlows.Length || dotGlows[index] == null) return;
+
+            Image glow = dotGlows[index];
+            Color color = glow.color;
+            color.a = alpha;
+            glow.color = color;
+            glow.rectTransform.localScale = Vector3.one * scale;
         }
 
         // Errou: o paciente ja foge, mas o QTE segura o Examinador chacoalhando
@@ -153,6 +244,10 @@ namespace Plague.UI
         {
             arcStart = Mathf.Repeat(needleAngle + UnityEngine.Random.Range(90f, 270f), 360f);
             targetArc.rectTransform.localEulerAngles = new Vector3(0f, 0f, -arcStart);
+
+            // A certeira fica centralizada dentro da faixa
+            float perfectStart = arcStart + (config.targetArcSize - config.perfectArcSize) * 0.5f;
+            perfectArc.rectTransform.localEulerAngles = new Vector3(0f, 0f, -perfectStart);
         }
 
         private void RefreshDots()
@@ -166,6 +261,14 @@ namespace Plague.UI
         {
             float offset = Mathf.Repeat(needleAngle - arcStart, 360f);
             return offset <= config.targetArcSize;
+        }
+
+        // Ponteiro no meio da faixa, dentro da certeira
+        private bool IsNeedleInsidePerfect()
+        {
+            float offset = Mathf.Repeat(needleAngle - arcStart, 360f);
+            float margin = (config.targetArcSize - config.perfectArcSize) * 0.5f;
+            return offset >= margin && offset <= margin + config.perfectArcSize;
         }
 
         // Avisa quem abriu, uma vez so

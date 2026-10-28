@@ -46,7 +46,10 @@ namespace Plague.Core
 
         [Header("Examination QTE")]
         public float needleSpeed = 220f; // graus/s
-        public float targetArcSize = 45f; // graus
+        public float targetArcSize = 55f; // graus
+        public float perfectArcSize = 8f; // graus, no meio da faixa: acertar aqui completa o exame na hora
+        public float qteSuccessHoldDuration = 0.45f; // painel aberto depois do ultimo acerto, pra ver o brilho
+        public float qteGlowDuration = 0.4f; // brilho de cada bolinha acesa
         public int qteRequiredHits = 3; // acertos seguidos pra concluir
         public float qteSpeedUpPerHit = 0.3f; // 0.3 = +30% a cada acerto
         public float qteFailHoldDuration = 1.5f; // Examinador travado depois de errar

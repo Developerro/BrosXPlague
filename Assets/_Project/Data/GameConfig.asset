@@ -35,7 +35,9 @@ MonoBehaviour:
   attackCooldown: 0.6
   stunDuration: 6
   needleSpeed: 220
-  targetArcSize: 45
+  targetArcSize: 55
+  perfectArcSize: 8
+  perfectFlashDuration: 0.3
   qteRequiredHits: 3
   qteSpeedUpPerHit: 0.3
   qteFailHoldDuration: 1.5
