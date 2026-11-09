@@ -9,6 +9,11 @@ namespace Plague.UI
 {
     public class LobbyUI : MonoBehaviour
     {
+        [Header("Title")]
+        [SerializeField] private GameObject titlePanel;
+        [SerializeField] private Button playButton;
+        [SerializeField] private Button quitButton;
+
         [Header("Connect")]
         [SerializeField] private GameObject connectPanel;
         [SerializeField] private TMP_InputField roomCodeInput;
@@ -26,8 +31,15 @@ namespace Plague.UI
         [Header("Status")]
         [SerializeField] private TMP_Text statusText;
 
+        private bool showTitle = true;
+
         private void Start()
         {
+            playButton.onClick.AddListener(OnPlayClicked);
+            quitButton.onClick.AddListener(OnQuitClicked);
+            // Na WebGL o Application.Quit nao faz nada
+            quitButton.gameObject.SetActive(Application.platform != RuntimePlatform.WebGLPlayer);
+
             hostButton.onClick.AddListener(OnHostClicked);
             joinButton.onClick.AddListener(OnJoinClicked);
             examinerButton.onClick.AddListener(() => ToggleRole(PlayerRole.Examiner));
@@ -47,6 +59,23 @@ namespace Plague.UI
             ConnectionManager.Instance.OnStatusChanged -= HandleStatus;
             ConnectionManager.Instance.OnConnectionFailed -= HandleFailure;
             ConnectionManager.Instance.OnRoomUpdated -= RefreshRoles;
+        }
+
+        // ---------- Tela inicial ----------
+
+        private void OnPlayClicked()
+        {
+            showTitle = false;
+            RefreshRoles();
+        }
+
+        private void OnQuitClicked()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         // ---------- Tela de codigo ----------
@@ -89,7 +118,11 @@ namespace Plague.UI
         private void RefreshRoles()
         {
             bool inRoom = PhotonNetwork.InRoom;
-            connectPanel.SetActive(!inRoom);
+            // Voltando da partida ja dentro da sala: pula a tela inicial
+            bool onTitle = showTitle && !inRoom;
+            titlePanel.SetActive(onTitle);
+            statusText.gameObject.SetActive(!onTitle);
+            connectPanel.SetActive(!inRoom && !onTitle);
             rolePanel.SetActive(inRoom);
             if (!inRoom) return;
 
@@ -110,7 +143,7 @@ namespace Plague.UI
             }
             else if (owner.IsLocal)
             {
-                label.text = $"{roleName} (você)";
+                label.text = $"{roleName} (vocÃª)";
                 button.interactable = true;
             }
             else

@@ -9,7 +9,7 @@ using Plague.UI;
 namespace Plague.Utils
 {
     // Atalhos de teste: so funcionam no Editor e em build de desenvolvimento
-    // Play direto na cena (sem lobby) cria uma sala offline com os dois papeis
+    // Play direto na cena (sem lobby) cria uma sala offline com os dois papeis; vindo do lobby fica desligado
     [DefaultExecutionOrder(-1000)]
     public class DebugShortcuts : MonoBehaviour
     {
@@ -45,7 +45,12 @@ namespace Plague.Utils
 
         private void Awake()
         {
-            if (PhotonNetwork.InRoom) return;
+            // Veio do lobby: partida de verdade, sem painel nem atalhos
+            if (PhotonNetwork.InRoom)
+            {
+                enabled = false;
+                return;
+            }
 
             // Offline o PUN entra na sala na hora, antes dos Start da cena
             Debug.Log("[Debug] Cena aberta sem lobby. Criando sala offline.");

@@ -41,6 +41,7 @@ crashlytics-build.properties
 Thumbs.db
 # Pasta de entrada de conteudo (nao sobe)
 inputs/
+input/
 
 # Builds pro itch.io (nao sobe)
 output/
