@@ -12,6 +12,7 @@ namespace Plague.Gameplay
         public BuffType type;
         public string title;
         [TextArea] public string description;
+        public Sprite icon;
     }
 
     // Escolha de buff: abre a cada X pontos, pausa o jogo, os dois votam e o buff sai de graca

@@ -10,6 +10,7 @@ namespace Plague.UI
     public class ShopOfferView
     {
         public Button button;
+        public Image icon;
         public TMP_Text title;
         public TMP_Text description;
         public TMP_Text votes;
@@ -83,6 +84,8 @@ namespace Plague.UI
                     ? $"{offer.title} ({ShopManager.Stacks(offer.type) + 1}/{max})"
                     : offer.title;
                 view.description.text = offer.description;
+                view.icon.sprite = offer.icon;
+                view.icon.enabled = offer.icon != null; // sem sprite nao mostra quadrado branco
                 view.votes.text = VotesFor(i);
             }
 
